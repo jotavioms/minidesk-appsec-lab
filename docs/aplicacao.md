@@ -31,3 +31,57 @@ flowchart LR
 | `ana` | Colaborador | `MiniDesk@2026!` |
 | `bruno` | Colaborador | `MiniDesk@2026!` |
 | `admin` | Administrador | `MiniDesk@2026!` |
+
+## Execução local
+
+### Dependências
+
+**Node.js 24 LTS**, a partir da versão 24.15.0 na série 24, com npm. O SQLite vem integrado.
+
+[Instalação oficial para Windows e Linux](https://nodejs.org/en/download)
+
+Verifique as versões.
+
+```sh
+node --version
+npm --version
+```
+
+**Windows PowerShell.** Use `npm.cmd` no lugar de `npm` em todo o passo a passo.
+
+```powershell
+node --version
+npm.cmd --version
+```
+
+### Inicialização
+
+Na raiz do repositório, instale as dependências da aplicação.
+
+```sh
+npm ci
+```
+
+Inicialize o banco de dados.
+
+```sh
+npm run init-db
+```
+
+Inicie o servidor.
+
+```sh
+npm start
+```
+
+Confirme que a tela de login aparece no navegador e entre com uma conta de demonstração.
+
+[Abrir o MiniDesk](http://127.0.0.1:3000)
+
+[Contas de demonstração](#contas-de-demonstração)
+
+### Testes
+
+```sh
+npm test
+```

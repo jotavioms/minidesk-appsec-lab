@@ -1,65 +1,17 @@
 # Laboratório de AppSec com MiniDesk
 
-Este laboratório de AppSec documenta a aplicação do ciclo de desenvolvimento seguro de software (SSDLC) a um sistema de exemplo. O projeto conecta regras de negócio e modelagem de ameaças à priorização de riscos, à implementação de controles e à validação por testes e integração contínua.
+Este projeto simula a entrada de AppSec em uma empresa que já possui um sistema interno em produção, visando mapear e evoluir as práticas de segurança da equipe, garantindo expansão e aplicação da cultura de segurança em equipes de desenvolvimento de software.
 
-[Plano do laboratório](docs/plano.md)
+O case acompanhará o processo simplificado iniciando pelos mapeamentos e modelagens iniciais da aplicação básica sob a ótica de segurança, recomendações e implementações iniciais de segurança, ações posteriores aplicadas em um contexto de quebra de segurança, e remediação progressiva.
 
-## Aplicação de demonstração
+## Aplicação de demonstração - MiniDesk
 
 O MiniDesk simula um sistema interno de chamados de TI. Colaboradores abrem e consultam os próprios chamados e podem editá-los enquanto estiverem abertos. Administradores consultam a fila completa e encerram chamados. A aplicação roda localmente com contas fictícias e um banco SQLite.
 
 [Arquitetura e regras de acesso](docs/aplicacao.md)
 
-## Dependências do projeto
+## Reprodução local
 
-**Node.js 24 LTS**, a partir da versão 24.15.0 na série 24, com npm. O SQLite vem integrado.
+O guia cobre a execução no Windows e no Linux. A suíte verifica login, sessão e operações de chamados pela API, com SQLite em memória.
 
-[Instalação oficial para Windows e Linux](https://nodejs.org/en/download)
-
-Verifique as versões.
-
-```sh
-node --version
-npm --version
-```
-
-**Windows PowerShell:** use `npm.cmd` no lugar de `npm` em todo o passo a passo.
-
-```powershell
-node --version
-npm.cmd --version
-```
-
-## Execução local
-
-Na raiz do repositório, instale as dependências da aplicação.
-
-```sh
-npm ci
-```
-
-Inicialize o banco de dados.
-
-```sh
-npm run init-db
-```
-
-Inicie o servidor.
-
-```sh
-npm start
-```
-
-Confirme que a tela de login aparece no navegador.
-
-[Abrir o MiniDesk](http://127.0.0.1:3000)
-
-[Contas de demonstração](docs/aplicacao.md#contas-de-demonstração)
-
-## Testes
-
-A suíte verifica login, sessão e operações de chamados pela API, com SQLite em memória.
-
-```sh
-npm test
-```
+[Guia de execução e testes](docs/aplicacao.md#execução-local)
