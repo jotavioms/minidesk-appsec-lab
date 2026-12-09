@@ -1,0 +1,19 @@
+{
+  "name": "minidesk-appsec-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^24.15.0" },
+  "scripts": {
+    "init-db": "node src/db.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-session": "^1.18.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.4"
+  }
+}

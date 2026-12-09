@@ -1,0 +1,71 @@
+:root {
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #172a2b;
+  background: #f0f5f4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+header { background: #163735; color: white; }
+header > div, main { max-width: 56rem; margin-inline: auto; padding: 1rem; }
+main { padding-block: clamp(1rem, 4vw, 3rem); }
+.bar, .actions, #account { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.bar { justify-content: space-between; }
+.panel {
+  background: white;
+  border: 1px solid #d6e2df;
+  border-radius: .75rem;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+.narrow { max-width: 27rem; margin-inline: auto; }
+h1 { margin: 0 0 .75rem; font-size: 1.75rem; line-height: 1.2; }
+.bar h1 { margin: 0; }
+#back { margin-bottom: 1rem; }
+form, label { display: grid; gap: .5rem; }
+form { gap: 1rem; justify-items: start; }
+label { width: 100%; font-weight: 600; }
+input, textarea, button { font: inherit; }
+input, textarea {
+  width: 100%;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #849c98;
+  border-radius: .375rem;
+  padding: .6rem .75rem;
+}
+textarea { resize: vertical; }
+[readonly] { background: #f0f5f4; }
+button {
+  border: 1px solid transparent;
+  border-radius: .375rem;
+  background: #116859;
+  color: white;
+  padding: .5rem .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.secondary { background: #e2eeeb; color: #163735; }
+button:enabled:hover { filter: brightness(.9); }
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 3px solid #bf690d; outline-offset: 3px; }
+ul { margin: 1rem 0 0; padding: 0; list-style: none; }
+li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  border-top: 1px solid #d6e2df;
+  padding: .75rem 0;
+}
+li button {
+  padding: .125rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  background: transparent;
+  color: #125e51;
+  text-decoration: underline;
+}
+.status { color: #385650; }
+#message { background: #fff; border-left: 4px solid #116859; margin: 0 0 1rem; padding: .75rem; }
+#message[data-error] { border-color: #b13c26; }

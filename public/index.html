@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniDesk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <strong>MiniDesk</strong>
+      <div id="account" hidden>
+        <span id="identity"></span>
+        <button id="logout" class="secondary">Sair</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="message" role="status" hidden></p>
+    <section id="login-view" class="panel narrow" hidden>
+      <h1>Entrar</h1>
+      <form id="login">
+        <label>Usuário<input name="login" autocomplete="username" required></label>
+        <label>Senha<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Entrar</button>
+      </form>
+    </section>
+    <section id="list-view" class="panel" hidden>
+      <div class="bar">
+        <h1 id="list-heading">Chamados</h1>
+        <button id="create">Novo chamado</button>
+      </div>
+      <p id="empty" hidden>Nenhum chamado disponível.</p>
+      <ul id="tickets"></ul>
+    </section>
+    <section id="ticket-view" class="panel" hidden>
+      <button id="back" class="secondary">Voltar aos chamados</button>
+      <h1 id="ticket-heading"></h1>
+      <p id="ticket-status" class="status" hidden></p>
+      <form id="ticket">
+        <label>Título<input name="title" maxlength="120" required></label>
+        <label>Descrição<textarea name="description" rows="6" maxlength="2000" required></textarea></label>
+        <div class="actions">
+          <button id="save">Salvar chamado</button>
+          <button id="close" type="button">Encerrar chamado</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
