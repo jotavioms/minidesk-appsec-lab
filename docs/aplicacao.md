@@ -19,10 +19,10 @@ flowchart LR
 
 | Operação | Colaborador | Administrador |
 | --- | --- | --- |
-| Criar chamado | Em seu nome | — |
+| Criar chamado | Em seu nome | Sem permissão |
 | Listar e consultar | Somente os próprios | Todos |
-| Editar título e descrição | Somente os próprios enquanto abertos | — |
-| Encerrar | — | Qualquer chamado aberto |
+| Editar título e descrição | Somente os próprios enquanto abertos | Sem permissão |
+| Encerrar | Sem permissão | Qualquer chamado aberto |
 
 ## Contas de demonstração
 
