@@ -9,6 +9,12 @@ flowchart LR
     api <-->|"Consultas e gravações"| sqlite["SQLite<br/>Contas e chamados"]
 ```
 
+### Organização do código
+
+**Frontend.** HTML, CSS e JavaScript em módulos ES nativos. `main.js` coordena eventos e navegação, `views.js` atualiza o DOM e os serviços de sessão e chamados compartilham um cliente HTTP.
+
+**Backend.** Node.js com Express, sessões em memória e SQLite. `server.js` abre o banco e inicia o servidor HTTP. `create-app.js` monta o Express sem abrir porta, o que permite à suíte usar uma porta própria. As rotas ficam em `auth.js` e `tickets.js`. O esquema e a carga inicial ficam em `db.js`.
+
 ### Fluxo de requisição
 
 1. O navegador carrega a interface e envia as ações para a API na mesma origem.
