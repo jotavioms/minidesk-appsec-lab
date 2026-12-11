@@ -1,9 +1,9 @@
 # Plano do laboratório
 
-| Etapa | Objetivo | Entregas |
-| --- | --- | --- |
-| 1. Construção do MiniDesk | Definir a arquitetura, implementar os fluxos de chamados e verificar a cobertura funcional. | [Documentação da aplicação](aplicacao.md), [testes funcionais](../test/) |
-| 2. Entrada de AppSec | Mapear consulta e encerramento, priorizar riscos e verificar os controles de autorização. | |
-| 3. Mudança de produto e revisão AppSec | Avaliar o impacto de uma mudança simulada nas regras de acesso. | |
-| 4. Remediação | Aplicar as correções e verificar os controles. | |
-| 5. Consolidação e defesa técnica | Reunir as evidências das etapas e preparar a defesa do case. | |
+| Etapa | Entrega |
+| --- | --- |
+| 1. Construção do MiniDesk | Aplicação funcional, [documentação do time de desenvolvimento](aplicacao.md) e [testes](../test/). |
+| 2. Entrada de AppSec | Diagnóstico inicial com prioridades justificadas e evidências. |
+| 3. Revisão de uma mudança de produto | Parecer sobre o impacto da mudança na segurança da aplicação. |
+| 4. Tratamento e verificação | Resultado das ações indicadas pela avaliação, quando aplicáveis. |
+| 5. Defesa técnica | Síntese das decisões e das evidências que as sustentam. |
