@@ -4,6 +4,8 @@ Este projeto simula a entrada de uma equipe de AppSec em uma empresa com um sist
 
 O [plano do laboratório](docs/plano.md) organiza o case em cinco fases. Enquanto o time de desenvolvimento refatora o MiniDesk, AppSec transforma as regras de autorização em testes automatizados. Com os controles integrados à `main`, o PR de refatoração permitirá verificar se a integração contínua (CI) detecta regressões de segurança e bloqueia o merge.
 
+A proteção da `main` foi configurada diretamente no GitHub e só entrou em vigor após o merge do PR de AppSec. Como essa ativação não aparece no histórico de commits, adotamos um [histórico de mudanças (CHANGELOG)](CHANGELOG.md) para registrar quando essas configurações passaram a valer e acompanhar a evolução do projeto.
+
 ```mermaid
 flowchart TD
     accTitle: Do MiniDesk 1.0.0 à versão final
