@@ -72,4 +72,4 @@ As [recomendações de segurança para o MiniDesk](docs/recomendacoes-appsec.md)
 
 Em paralelo à refatoração do MiniDesk, AppSec ampliou a cobertura dos testes da API e configurou o GitHub Actions para executar os testes e a análise estática (SAST) com CodeQL nos PRs direcionados à `main`.
 
-A [documentação dos controles de segurança](docs/controles-appsec.md) reúne os resultados do [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1) e as regras de proteção da `main`, configuradas no GitHub e ainda pendentes de ativação.
+Após o merge do [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1), a primeira análise do CodeQL na `main` apontou [três alertas no código legado](docs/controles-appsec.md#triagem-inicial-do-codeql). Com essa análise como referência, entraram em vigor as [regras de proteção da branch](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main).
