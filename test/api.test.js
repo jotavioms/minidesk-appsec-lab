@@ -65,10 +65,14 @@ test('colaborador cria, visualiza e edita seu chamado', async () => {
 test('cada colaborador lista seus próprios chamados', async () => {
   const ana = await signIn('ana');
   const bruno = await signIn('bruno');
+  const { body: anaAccount } = await ana.get('/api/me').expect(200);
+  const { body: brunoAccount } = await bruno.get('/api/me').expect(200);
   const { body: anaTickets } = await ana.get('/api/tickets').expect(200);
   const { body: brunoTickets } = await bruno.get('/api/tickets').expect(200);
   assert.equal(anaTickets.length, 1);
+  assert.equal(anaTickets[0].owner_id, anaAccount.id);
   assert.equal(brunoTickets.length, 1);
+  assert.equal(brunoTickets[0].owner_id, brunoAccount.id);
   assert.notEqual(anaTickets[0].owner_id, brunoTickets[0].owner_id);
 });
 
@@ -85,6 +89,19 @@ test('administrador consulta a fila, encerra chamado e impede novas edições pe
   assert.equal(closed.status, 'encerrado');
   await ana.patch(path).send(fields).expect(409);
   await admin.post(`${path}/close`).expect(409);
+});
+
+test('colaborador não pode encerrar seu próprio chamado', async () => {
+  const ana = await signIn('ana');
+  const { body: account } = await ana.get('/api/me').expect(200);
+  const { body: tickets } = await ana.get('/api/tickets').expect(200);
+  assert.equal(tickets.length, 1);
+  assert.equal(tickets[0].owner_id, account.id);
+  assert.equal(tickets[0].status, 'aberto');
+  const path = `/api/tickets/${tickets[0].id}`;
+  await ana.post(`${path}/close`).expect(403);
+  const { body: ticket } = await ana.get(path).expect(200);
+  assert.equal(ticket.status, 'aberto');
 });
 
 test('reinicialização mantém contas e alterações aos chamados iniciais', () => {
