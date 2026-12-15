@@ -65,3 +65,9 @@ No planejamento desta fase, a prática de [avaliação de ameaças do OWASP SAMM
 | [Análise da cobertura dos testes existentes](docs/mapeamento-appsec.md#análise-da-cobertura-dos-testes-existentes) | Avaliou a execução dos testes automatizados e comparou as asserções com as regras de segurança para identificar os cenários sem cobertura. | Revisão de testes orientada a requisitos, alinhada à prática de [Requirements-driven Testing do OWASP SAMM](https://owaspsamm.org/model/verification/requirements-driven-testing/). |
 
 As [recomendações de segurança para o MiniDesk](docs/recomendacoes-appsec.md) encerram a Fase 2 com prioridades sugeridas para os testes automatizados e propostas de mecanismos de auditoria e integração contínua.
+
+## Fase 3 - Implementação dos controles
+
+Em paralelo à refatoração do MiniDesk, AppSec ampliou a cobertura dos testes da API e configurou o GitHub Actions para executar os testes e a análise estática (SAST) com CodeQL nos PRs direcionados à `main`.
+
+A [documentação dos controles de segurança](docs/controles-appsec.md) reúne os resultados do [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1) e as regras de proteção da `main`, configuradas no GitHub e ainda pendentes de ativação.

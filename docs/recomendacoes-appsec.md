@@ -20,6 +20,7 @@ Na versão avaliada, a edição de chamados não preserva o histórico das alter
 | --- | --- | --- |
 | Auditoria dos chamados | A edição sobrescreve o conteúdo anterior, e o [registro do chamado](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/db.js#L31-L37) não guarda a conta responsável nem o momento de cada alteração. Isso impede reconstruir a sequência de mudanças em uma investigação. | Registrar cada edição e encerramento com o identificador do chamado, a conta responsável e o timestamp. Para os campos alterados, preservar os valores anteriores e novos. |
 | Verificação dos testes na integração | O [repositório avaliado](https://github.com/jotavioms/minidesk-appsec-lab/tree/1.0.0) fornece `npm test`. Pelos arquivos versionados, ficou em aberto se uma falha nos testes bloqueia a integração. | Verificar a configuração de integração contínua em uso. Vincular a integração ao sucesso dos testes na versão submetida à revisão caso essa proteção ainda esteja ausente. |
+| Limitação de tentativas de login | Durante a implementação do teste de senha inválida na Fase 3, a equipe de AppSec não identificou na API um limite para tentativas consecutivas de login. Isso facilita ataques de dicionário. | [Limitar as tentativas de login](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling) por conta, aumentando progressivamente o tempo de espera conforme o número de falhas em um intervalo definido. |
 
 ## Casos remanescentes a investigar
 
