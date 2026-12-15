@@ -87,3 +87,7 @@ A análise de cobertura partiu da execução dos [testes automatizados da versã
 | Abrir chamado (atribuição) | O [teste de criação e edição](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/test/api.test.js#L52-L63) compara o `owner_id` com o ID de Ana ao criar o chamado. Após a edição, confere o título gravado. | Falta repetir a comparação do proprietário após a edição. A atribuição inicial foi verificada com uma sessão legítima de Ana. |
 | Editar chamado | Após o encerramento pelo administrador, o [teste de edição](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/test/api.test.js#L81-L86) espera `409` quando Ana tenta editar o próprio chamado. | Falta reler o chamado após a tentativa e comparar título, descrição e estado com os valores anteriores à edição recusada. |
 | Encerrar chamado | O [teste de encerramento](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/test/api.test.js#L75-L88) verifica que o administrador consegue encerrar o chamado de Ana e que o estado passa a `encerrado`. | Falta cobrir a tentativa do proprietário com papel `colaborador` enquanto o chamado está aberto, verificando a resposta `403` e a permanência do estado `aberto`. |
+
+## Conclusão do mapeamento e modelagem de ameaças
+
+As [recomendações de segurança para o MiniDesk](recomendacoes-appsec.md) reúnem as prioridades sugeridas para os testes automatizados e os controles propostos a partir do mapeamento.

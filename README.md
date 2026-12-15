@@ -35,7 +35,7 @@ flowchart TD
 
 ## Fase 1 - Construção do MiniDesk
 
-O time de desenvolvimento disponibilizou a primeira versão funcional do MiniDesk, acompanhada da documentação de arquitetura, das regras de acesso e dos testes automatizados.
+O time de desenvolvimento disponibilizou a [primeira versão funcional do MiniDesk](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0), acompanhada da documentação de arquitetura, das regras de acesso e dos testes automatizados.
 
 ### Aplicação de demonstração - MiniDesk
 
@@ -48,3 +48,20 @@ O MiniDesk simula um sistema interno de chamados de TI. Colaboradores abrem e co
 O guia cobre a execução no Windows e no Linux. Os testes automatizados verificam login, sessão e operações de chamados pela API, com SQLite em memória.
 
 [Guia de execução e testes](docs/aplicacao.md#execução-local)
+
+## Fase 2 - Entrada de AppSec
+
+Com o MiniDesk já em operação, a empresa formou sua primeira equipe de AppSec. O sistema de chamados foi escolhido como primeiro projeto para avaliar as práticas de segurança existentes e identificar oportunidades de melhoria no processo de desenvolvimento.
+
+No planejamento desta fase, a prática de [avaliação de ameaças do OWASP SAMM](https://owaspsamm.org/model/design/threat-assessment/) orientou a escolha de uma modelagem leve, a partir da arquitetura já documentada pelo time de desenvolvimento.
+
+| Etapa | O que AppSec fez no MiniDesk | Referência ou técnica utilizada |
+| --- | --- | --- |
+| [Casos de uso](docs/mapeamento-appsec.md#casos-de-uso) | Identificou quem pode realizar cada operação e qual resultado esperar. | [Microsoft SDL, prática 3.1: identificação de casos de uso e atores](https://www.microsoft.com/en-us/securityengineering/sdl/practices/secure-by-design). |
+| [Rastreamento das requisições no código](docs/mapeamento-appsec.md#rastreamento-das-requisições-no-código) | Acompanhou a consulta e o encerramento de chamados do frontend até o banco para localizar as regras de acesso. | Rastreamento manual de requisições e leitura dirigida do código. |
+| [Ativos e impactos no atendimento](docs/mapeamento-appsec.md#ativos-e-impactos-no-atendimento) | Relacionou cada função ao que precisa ser protegido e às consequências de uma falha para o atendimento. | [Microsoft SDL, prática 3.1: identificação de ativos e consequências para os usuários](https://www.microsoft.com/en-us/securityengineering/sdl/practices/secure-by-design). |
+| [Fronteira de confiança](docs/mapeamento-appsec.md#fronteira-de-confiança) | Marcou no diagrama onde termina o controle do navegador e onde a API decide quais operações permitir. | [Microsoft SDL, prática 3.2: análise da arquitetura e das fronteiras de confiança](https://www.microsoft.com/en-us/securityengineering/sdl/practices/secure-by-design). |
+| [Hipóteses de ameaça](docs/mapeamento-appsec.md#hipóteses-de-ameaça) | Descreveu como as regras poderiam falhar ou ser abusadas e quem seria afetado em cada cenário. | [Microsoft SDL, prática 3.3: identificação de ameaças](https://www.microsoft.com/en-us/securityengineering/sdl/practices/secure-by-design). |
+| [Análise da cobertura dos testes existentes](docs/mapeamento-appsec.md#análise-da-cobertura-dos-testes-existentes) | Avaliou a execução dos testes automatizados e comparou as asserções com as regras de segurança para identificar os cenários sem cobertura. | Revisão de testes orientada a requisitos, alinhada à prática de [Requirements-driven Testing do OWASP SAMM](https://owaspsamm.org/model/verification/requirements-driven-testing/). |
+
+As [recomendações de segurança para o MiniDesk](docs/recomendacoes-appsec.md) encerram a Fase 2 com prioridades sugeridas para os testes automatizados e propostas de mecanismos de auditoria e integração contínua.
