@@ -1,0 +1,27 @@
+name: Testes automatizados
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Testes da API
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - name: Instalação de dependências
+        run: npm ci
+
+      - name: Execução dos testes
+        run: npm test
