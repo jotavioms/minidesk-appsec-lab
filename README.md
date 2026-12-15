@@ -32,3 +32,19 @@ flowchart TD
     class I fix
     class J done
 ```
+
+## Fase 1 - Construção do MiniDesk
+
+O time de desenvolvimento disponibilizou a primeira versão funcional do MiniDesk, acompanhada da documentação de arquitetura, das regras de acesso e dos testes automatizados.
+
+### Aplicação de demonstração - MiniDesk
+
+O MiniDesk simula um sistema interno de chamados de TI. Colaboradores abrem e consultam os próprios chamados e podem editá-los enquanto estiverem abertos. Administradores consultam a fila completa e encerram chamados. A aplicação roda localmente com contas fictícias e um banco SQLite.
+
+[Arquitetura e regras de acesso](docs/aplicacao.md)
+
+### Reprodução local
+
+O guia cobre a execução no Windows e no Linux. Os testes automatizados verificam login, sessão e operações de chamados pela API, com SQLite em memória.
+
+[Guia de execução e testes](docs/aplicacao.md#execução-local)

@@ -2,7 +2,7 @@
 
 | Etapa | Entrega |
 | --- | --- |
-| 1. Construção do MiniDesk | Aplicação funcional, documentação do time de desenvolvimento e testes. |
+| 1. Construção do MiniDesk | Aplicação funcional, [documentação do time de desenvolvimento](aplicacao.md) e [testes](../test/). |
 | 2. Entrada de AppSec | Mapeamento da aplicação e recomendações de segurança com prioridades justificadas. |
 | 3. Implementação dos controles | Testes de autorização no GitHub Actions, análise estática (SAST) com CodeQL e configuração das verificações obrigatórias para integrar mudanças à `main`. |
 | 4. Validação dos controles | PR de refatoração com os resultados das verificações, evidências de bloqueio do merge em caso de falha e nova execução após as correções. |
