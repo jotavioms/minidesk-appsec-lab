@@ -1,0 +1,21 @@
+# Histórico de mudanças do MiniDesk
+
+## Unreleased
+
+### Segurança
+
+- A partir do [mapeamento da aplicação](docs/mapeamento-appsec.md), AppSec identificou cinco lacunas na cobertura dos testes da API e registrou as [recomendações para o backlog](docs/recomendacoes-appsec.md).
+- O [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1) ampliou a cobertura de autenticação e autorização, levando o total de testes de seis para nove. O GitHub Actions passou a executar os testes e a análise estática com CodeQL nos PRs direcionados à `main`.
+
+### Proteção da branch no GitHub
+
+- Após o merge do PR de AppSec e a [primeira análise do CodeQL na `main`](https://github.com/jotavioms/minidesk-appsec-lab/actions/runs/49611246100), entrou em vigor o conjunto de regras [Proteção da main](https://github.com/jotavioms/minidesk-appsec-lab/rules/29606187).
+- As mudanças na `main` passaram a exigir PR com a branch atualizada, aprovação do check `Testes da API` e resultados do CodeQL. Novos alertas de segurança de severidade alta ou crítica impedem o merge.
+- O GitHub passou a bloquear a exclusão da `main` e o `force push` nessa branch.
+
+## [1.0.0 - Aplicação Legada](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0)
+
+### Adicionado
+
+- Primeira versão funcional do MiniDesk com autenticação por sessão e gestão de chamados para colaboradores e administradores.
+- Seis testes automatizados da API e [documentação de arquitetura, permissões e execução local](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/docs/aplicacao.md).
