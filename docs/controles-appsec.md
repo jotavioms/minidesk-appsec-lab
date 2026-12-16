@@ -25,6 +25,8 @@ O GitHub Actions executa dois workflows quando um PR para a `main` é aberto, re
 
 Entre o [CodeQL](https://github.com/github/codeql-action) e o Semgrep, AppSec escolheu o CodeQL pela integração nativa com o GitHub, que permite fazer a triagem dos alertas no próprio PR. Para versionar o workflow junto com o código, o time optou pela configuração avançada em YAML e manteve as [consultas padrão](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-query-suites) para priorizar a precisão dos alertas.
 
+Como prática adicional, vale executar o [CodeQL](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-cli) localmente antes da integração para conhecer os alertas do código legado.
+
 ## Resultados dos checks
 
 Os dois workflows geraram três verificações na aba [Checks do PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1/checks).
@@ -35,14 +37,14 @@ Os dois workflows geraram três verificações na aba [Checks do PR #1](https://
 
 ## Critérios para integrar mudanças à `main`
 
-Os critérios de bloqueio do merge (*security gate*) foram configurados diretamente no GitHub, no conjunto de regras **Proteção da main** (Ruleset). Como o GitHub [exige resultados da análise para a mudança e a branch de destino](https://docs.github.com/en/rest/repos/rules#update-a-repository-ruleset), a ativação ficou prevista para depois da primeira análise do CodeQL na `main`.
+Os critérios de bloqueio do merge (*security gate*) foram configurados diretamente no GitHub, no conjunto de regras **Proteção da main** (Ruleset). Como o [GitHub](https://docs.github.com/en/rest/repos/rules#update-a-repository-ruleset) exige resultados da análise para a mudança e a branch de destino, a ativação ficou prevista para depois da primeira análise do CodeQL na `main`.
 
 | Objetivo | Regra configurada | Justificativa |
 | --- | --- | --- |
 | Preservar o histórico | Bloquear exclusão e `force push` na branch padrão. | Manter os commits disponíveis para rastrear quando uma mudança entrou na `main`. |
 | Controlar o acesso à `main` | Exigir PR sem exceções (`bypass`), com zero aprovações obrigatórias. | Evitar que um envio direto contorne a CI e permitir que o único mantenedor do laboratório faça o merge. |
 | Prevenir regressões | Exigir o check `Testes da API` e a branch atualizada com a `main`. | Se a `main` mudar durante a revisão, os testes precisam considerar essas alterações antes do merge. |
-| Priorizar alertas de segurança | [Exigir resultados do CodeQL](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/set-merge-protection) com `Security alerts: High or higher` e `Alerts: None`. | Bloquear o merge diante de novos alertas de segurança de severidade alta ou crítica e manter os demais para triagem sem interromper a entrega. |
+| Priorizar alertas de segurança | Exigir [resultados do CodeQL](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/set-merge-protection) com `Security alerts: High or higher` e `Alerts: None`. | Bloquear o merge diante de novos alertas de segurança de severidade alta ou crítica e manter os demais para triagem sem interromper a entrega. |
 
 ### Configuração no GitHub antes da ativação
 
@@ -50,7 +52,14 @@ Os critérios de bloqueio do merge (*security gate*) foram configurados diretame
 | --- | --- |
 | [![Ruleset desativado, sem exceções, com restrições à exclusão e ao force push na main](imagens/protecao-main.png)](imagens/protecao-main.png) | [![Exigência de PR, checks e resultados do CodeQL com o limite High or higher](imagens/verificacoes-merge.png)](imagens/verificacoes-merge.png) |
 
-## Próximos passos
+## Triagem inicial do CodeQL
 
-- Na Fase 4, verificar no PR de refatoração se uma falha nos testes bloqueia o merge e se a correção libera a integração.
-- Manter no backlog as recomendações de [auditoria dos chamados e limitação de tentativas de login](recomendacoes-appsec.md#mecanismos-de-segurança).
+Para validar a implantação do SAST, AppSec conferiu o painel **Security and quality > Code scanning** após a [primeira análise da `main`](https://github.com/jotavioms/minidesk-appsec-lab/actions/runs/49611246100). Os três alertas abaixo se referem ao [`src/app.js`](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js) da versão legada. Como o PR #1 manteve esse arquivo intacto, os alertas ficaram fora do [resultado do PR](https://docs.github.com/en/code-security/concepts/code-scanning/code-scanning-alerts#about-alerts-in-pull-requests).
+
+[![Painel do CodeQL na main com dois alertas de severidade alta e um de severidade média](imagens/alertas-codeql-main.png)](imagens/alertas-codeql-main.png)
+
+| Alerta do CodeQL | Comportamento | Relação com a análise anterior | Confirmação e tratamento |
+| --- | --- | --- | --- |
+| [Missing CSRF middleware](https://codeql.github.com/codeql-query-help/javascript/js-missing-token-validation/) · Alta | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) usa `SameSite=Strict`. O CodeQL não identificou um middleware de proteção contra CSRF. | A [hipótese de abertura de chamado](mapeamento-appsec.md#hipóteses-de-ameaça) em nome de outra pessoa previa uma associação incorreta da sessão. Em um CSRF, a sessão pode estar correta e o titular ainda assim desconhecer a solicitação. | **Proteção parcial.** Falta validar a origem das requisições que alteram o estado da aplicação, conforme recomenda a [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin). |
+| [Missing rate limiting](https://codeql.github.com/codeql-query-help/javascript/js-missing-rate-limiting/) · Alta | A [rota de login](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L60-L75) consulta o banco e, para contas existentes, verifica a senha com [`scryptSync`](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/db.js#L16-L19) sem limitar a frequência das requisições. | Na Fase 3, AppSec já havia recomendado limitar as [tentativas de login por conta](recomendacoes-appsec.md#mecanismos-de-segurança) para dificultar ataques de dicionário. O CodeQL destaca o custo de processar requisições repetidas nessa rota. | **Confirmado na API.** Limitar a frequência das requisições de login e as tentativas por conta. |
+| [Clear text transmission of sensitive cookie](https://codeql.github.com/codeql-query-help/javascript/js-clear-text-cookie/) · Média | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) não exige HTTPS para o envio (`Secure`). A documentação descreve apenas o acesso local por HTTP. | O mapeamento da [fronteira de confiança](mapeamento-appsec.md#fronteira-de-confiança) já mostrava o trânsito do cookie entre navegador e API. A hipótese de manipulação do cookie não avaliava sua exposição durante o transporte. | **Ausência de `Secure` confirmada.** Exigir HTTPS em produção e habilitar o atributo no cookie de sessão, conforme a [documentação do Express](https://expressjs.com/en/resources/middleware/session/#cookiesecure). |

@@ -4,6 +4,7 @@ const ticketForm = element('ticket');
 const views = ['login-view', 'list-view', 'ticket-view'];
 let user;
 let currentTicket;
+let csrfToken;
 
 function showMessage(text = '', error = false) {
   const message = element('message');
@@ -19,16 +20,26 @@ function showView(id) {
 }
 
 async function request(path, method = 'GET', body) {
+  const headers = {};
+  if (body) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (csrfToken && ['POST', 'PATCH'].includes(method)) {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
   const response = await fetch(`/api${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
+  const receivedToken = response.headers.get('X-CSRF-Token');
+  if (receivedToken) csrfToken = receivedToken;
   if (response.status === 204) return;
   const result = await response.json();
   if (!response.ok) {
     if (response.status === 401) {
       user = undefined;
+      csrfToken = undefined;
       showView('login-view');
     }
     throw new Error(result.error);
@@ -100,6 +111,7 @@ loginForm.addEventListener('submit', run(loginForm.querySelector('button'), asyn
 element('logout').addEventListener('click', run(element('logout'), async () => {
   await request('/logout', 'POST');
   user = undefined;
+  csrfToken = undefined;
   showView('login-view');
 }));
 element('create').addEventListener('click', run(element('create'), () => showTicket()));

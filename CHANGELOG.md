@@ -6,6 +6,7 @@
 
 - A partir do [mapeamento da aplicação](docs/mapeamento-appsec.md), AppSec identificou cinco lacunas na cobertura dos testes da API e registrou as [recomendações para o backlog](docs/recomendacoes-appsec.md).
 - O [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1) ampliou a cobertura de autenticação e autorização, levando o total de testes de seis para nove. O GitHub Actions passou a executar os testes e a análise estática com CodeQL nos PRs direcionados à `main`.
+- Na [triagem inicial do CodeQL](docs/controles-appsec.md#triagem-inicial-do-codeql), AppSec identificou três alertas no código legado, dois de severidade alta e um de severidade média.
 
 ### Proteção da branch no GitHub
 
