@@ -81,4 +81,17 @@ No [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), os testes p
 
 Para facilitar a manutenção por outras equipes, a equipe de desenvolvimento separou a navegação, a renderização das telas e as chamadas HTTP no frontend. Na API, as rotas de autenticação e de chamados passaram a ter [módulos próprios](docs/aplicacao.md#organização-do-código).
 
-Com os controles da Fase 3 incorporados à refatoração, os desenvolvedores executaram `npm test` localmente e os 18 testes passaram. No [PR #5](https://github.com/jotavioms/minidesk-appsec-lab/pull/5), o GitHub Actions repete os testes e executa a análise estática com o CodeQL.
+Os 18 testes passaram na execução local com `npm test`. No [PR #5](https://github.com/jotavioms/minidesk-appsec-lab/pull/5), o GitHub Actions repetiu os testes e executou a análise estática com o CodeQL. Os três checks passaram e o GitHub liberou o merge sem novos alertas nas alterações do PR.
+
+[![PR de refatoração com os três checks aprovados e o merge liberado](docs/imagens/checks-refatoracao.png)](docs/imagens/checks-refatoracao.png)
+
+## Fase 5 - Consolidação
+
+### Revisão da cobertura de autorização
+
+Após a integração da refatoração, AppSec revisou a cobertura das [regras de acesso](docs/aplicacao.md#operações-e-permissões) do MiniDesk. Os testes já verificavam se a listagem retornava apenas os chamados do colaborador autenticado. Faltava verificar se ele conseguia consultar ou editar um chamado de outro colaborador ao informar o ID diretamente na requisição.
+
+A [API](src/tickets.js) já verificava a propriedade do chamado nas duas operações. Os novos [testes de autorização](test/api.test.js) usam duas contas com o papel de `colaborador`.
+
+- **Consulta.** O primeiro usuário consegue consultar o próprio chamado. Ao informar o mesmo ID, o segundo recebe `404` com a mensagem `Chamado não encontrado.`, sem os dados do chamado.
+- **Edição.** O segundo usuário tenta alterar o título e a descrição do chamado ainda aberto e recebe a mesma resposta. O proprietário consulta o chamado novamente e confirma que todos os campos permaneceram intactos.

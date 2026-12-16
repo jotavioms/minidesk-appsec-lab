@@ -166,6 +166,43 @@ test('colaborador não pode encerrar seu próprio chamado', async () => {
   assert.equal(ticket.status, 'aberto');
 });
 
+test('colaborador não pode consultar chamado de outro colaborador', async () => {
+  const ana = await signIn('ana');
+  const bruno = await signIn('bruno');
+  const { body: brunoAccount } = await bruno.get('/api/me').expect(200);
+  const { body: brunoTickets } = await bruno.get('/api/tickets').expect(200);
+
+  assert.equal(brunoTickets.length, 1);
+  assert.equal(brunoTickets[0].owner_id, brunoAccount.id);
+
+  const path = `/api/tickets/${brunoTickets[0].id}`;
+
+  await bruno.get(path).expect(200);
+  await ana.get(path).expect(404, { error: 'Chamado não encontrado.' });
+});
+
+test('colaborador não pode editar chamado de outro colaborador', async () => {
+  const ana = await signIn('ana');
+  const bruno = await signIn('bruno');
+  const { body: brunoAccount } = await bruno.get('/api/me').expect(200);
+  const { body: brunoTickets } = await bruno.get('/api/tickets').expect(200);
+
+  assert.equal(brunoTickets.length, 1);
+  const before = brunoTickets[0];
+
+  assert.equal(before.owner_id, brunoAccount.id);
+  assert.equal(before.status, 'aberto');
+
+  const path = `/api/tickets/${brunoTickets[0].id}`;
+  const newFields = { title: 'Editado', description: 'Editado.' };
+
+  await ana.patch(path).send(newFields).expect(404, { error: 'Chamado não encontrado.' });
+
+  const { body: after } = await bruno.get(path).expect(200);
+
+  assert.deepEqual(after, before);
+});
+
 test('reinicialização mantém contas e alterações aos chamados iniciais', () => {
   db.prepare('UPDATE tickets SET status = ?').run('encerrado');
   initializeDatabase(db);

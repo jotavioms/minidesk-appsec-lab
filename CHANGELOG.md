@@ -20,6 +20,10 @@
 - O frontend passou a usar módulos ES nativos para separar navegação, telas e serviços de sessão e chamados. Os serviços compartilham um cliente HTTP.
 - A API separou a configuração do Express das rotas de autenticação e chamados. A criação das tabelas e a carga inicial de dados passaram a ter funções próprias, mantendo a mesma transação. A [organização do código](docs/aplicacao.md#organização-do-código) indica onde localizar cada responsabilidade.
 
+### Revisão da cobertura de autorização
+
+- Após a refatoração, AppSec incluiu [dois testes](README.md#revisão-da-cobertura-de-autorização) para verificar que um colaborador não consegue consultar nem editar chamados de outra conta pelo ID. Os testes da API passaram de 18 para 20.
+
 ## [1.0.0 - Aplicação Legada](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0)
 
 ### Adicionado
