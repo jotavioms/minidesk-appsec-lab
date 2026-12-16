@@ -6,7 +6,7 @@ Com base na [análise da cobertura dos testes](mapeamento-appsec.md#análise-da-
 
 | Prioridade sugerida | Lacuna observada | Recomendação |
 | --- | --- | --- |
-| Alta | **Listagem por proprietário.** O teste de listagem compara os dois `owner_id` entre si. Isoladamente, ele aceitaria as listas de Ana e Bruno trocadas. Uma regressão desse tipo exporia os chamados de uma conta à outra. | Conferir que a lista de cada colaborador contém o chamado esperado e que cada `owner_id` corresponde ao ID da conta autenticada. |
+| Alta | **Listagem por proprietário.** O teste de listagem compara os dois `owner_id` entre si. Isoladamente, ele aceitaria as listas dos dois colaboradores trocadas. Uma regressão desse tipo exporia os chamados de uma conta à outra. | Conferir que a lista de cada colaborador contém o chamado esperado e que cada `owner_id` corresponde ao ID da conta autenticada. |
 | Alta | **Encerramento por papel.** O teste cobre o administrador encerrando um chamado. Uma regressão que permitisse ao colaborador encerrar seu próprio chamado passaria despercebida. | Verificar que o colaborador recebe `403` e que seu chamado continua `aberto` após a tentativa. |
 | Média | **Login com senha inválida.** O teste verifica a rejeição da senha. Falta verificar se o cliente permaneceu sem acesso à conta. | Após o `401` no login, consultar `/api/me` com o mesmo cliente, preservando os cookies, e verificar que a resposta também é `401`. |
 | Média | **Edição após encerramento.** O teste verifica a resposta `409`. Falta verificar se o relato gravado foi preservado. | Comparar título, descrição e estado do chamado antes e depois da tentativa de edição. |
