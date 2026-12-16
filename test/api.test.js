@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, afterEach, test } from 'node:test';
 import request from 'supertest';
+import { createServer } from 'node:https';
+import selfsigned from 'selfsigned';
 import { createApp } from '../src/app.js';
 import { initializeDatabase } from '../src/db.js';
 
@@ -217,4 +219,41 @@ test('requisição autenticada com token CSRF inválido é recusada', async () =
   const { body: message } = await visitor.post('/api/logout').set('X-CSRF-Token', 'invalido').expect(403);
   assert.equal(message.error, 'Token CSRF inválido.');
   await visitor.get('/api/me').expect(200);
+});
+
+test('ambiente de produção recusa conexões HTTP', async () => {
+  const productionApp = createApp(db, {
+    allowedOrigin,
+    isProduction: true,
+  });
+  const visitor = request(productionApp);
+  const { body: indexMessage } = await visitor.get('/').expect(403);
+  assert.equal(indexMessage.error, 'Conexão HTTPS obrigatória.');
+  const { body: loginMessage } = await visitor.post('/api/login').set('Origin', allowedOrigin).send({ login: 'ana', password }).expect(403);
+  assert.equal(loginMessage.error, 'Conexão HTTPS obrigatória.');
+});
+
+test('ambiente de produção emite o cookie com Secure quando utiliza HTTPS', async () => {
+  const credentials = await selfsigned.generate(
+    [{ name: 'commonName', value: 'localhost' }],
+    { algorithm: 'sha256' }
+  );
+  const productionApp = createApp(db, {
+    allowedOrigin: 'https://127.0.0.1:3000',
+    isProduction: true,
+  });
+  const httpsServer = createServer({
+    key: credentials.private,
+    cert: credentials.cert,
+  }, productionApp);
+  const response = await request(httpsServer)
+    .post('/api/login')
+    .ca(credentials.cert)
+    .set('Origin', 'https://127.0.0.1:3000')
+    .send({ login: 'ana', password })
+    .expect(200);
+  const cookie = response.headers['set-cookie']?.find(value => value.startsWith('minidesk.sid='));
+  assert.ok(cookie);
+  const secureAttribute = cookie?.split('; ').slice(1).find(value => value == 'Secure');
+  assert.equal(secureAttribute, 'Secure');
 });

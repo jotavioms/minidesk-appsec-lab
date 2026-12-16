@@ -28,10 +28,18 @@ function readTicketFields(body) {
   return { title, description };
 }
 
-export function createApp(db, { allowedOrigin }) {
+export function createApp(db, { allowedOrigin, isProduction }) {
   const app = express();
   const api = express.Router();
   app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    if (isProduction && !req.secure) {
+      return res.status(403).json({
+        error: 'Conexão HTTPS obrigatória.',
+      });
+    }
+    next();
+  });
   app.use('/api', api);
   app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url))));
   api.use((_req, res, next) => {
@@ -57,7 +65,11 @@ export function createApp(db, { allowedOrigin }) {
     secret: randomBytes(32).toString('hex'),
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'strict' },
+    cookie: {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: isProduction,
+    },
   }));
 
   const findCredentials = db.prepare('SELECT id, password_hash FROM users WHERE login = ?');
