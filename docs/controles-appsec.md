@@ -6,11 +6,11 @@ Com base nas [recomendações da Fase 2](recomendacoes-appsec.md#cobertura-dos-t
 
 | Regra de segurança | O que o teste verifica |
 | --- | --- |
-| Listagem por proprietário | Ana e Bruno recebem um chamado cada, com o `owner_id` correspondente ao `id` retornado por `/api/me` na respectiva sessão. |
-| Encerramento por papel | Quando Ana, com o papel `colaborador`, tenta encerrar o próprio chamado, a API retorna `403` e o chamado continua `aberto` na consulta seguinte. |
+| Listagem por proprietário | Cada um dos dois usuários com o papel de `colaborador` recebe um chamado. O `owner_id` corresponde ao `id` retornado por `/api/me` na respectiva sessão. |
+| Encerramento por papel | Quando um usuário com o papel de `colaborador` tenta encerrar o próprio chamado, a API retorna `403` e o chamado continua `aberto` na consulta seguinte. |
 | Login com senha inválida | Após o `401` no login, o mesmo cliente preserva eventuais cookies e também recebe `401` ao consultar `/api/me`. |
 | Edição após encerramento | Após a recusa da edição (`409`), uma nova consulta confirma que o chamado continua `encerrado`, com o mesmo título e a mesma descrição do momento do encerramento. |
-| Proprietário após edição permitida | Após editar e consultar o chamado, Ana vê o título atualizado e o mesmo `owner_id` da criação. |
+| Proprietário após edição permitida | Após editar e consultar o próprio chamado, o colaborador vê o título atualizado e o mesmo `owner_id` da criação. |
 
 ## Integração contínua e análise estática
 
@@ -60,9 +60,9 @@ Para validar a implantação do SAST, AppSec conferiu o painel **Security and qu
 
 | Alerta do CodeQL | Comportamento | Relação com a análise anterior | Confirmação e tratamento |
 | --- | --- | --- | --- |
-| [Missing CSRF middleware](https://codeql.github.com/codeql-query-help/javascript/js-missing-token-validation/) · Alta | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) usa `SameSite=Strict`. O CodeQL não identificou um middleware de proteção contra CSRF. | A [hipótese de abertura de chamado](mapeamento-appsec.md#hipóteses-de-ameaça) em nome de outra pessoa previa uma associação incorreta da sessão. Em um CSRF, a sessão pode estar correta e o titular ainda assim desconhecer a solicitação. | **Proteção parcial.** Falta validar a origem das requisições que alteram o estado da aplicação, conforme recomenda a [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin). |
-| [Missing rate limiting](https://codeql.github.com/codeql-query-help/javascript/js-missing-rate-limiting/) · Alta | A [rota de login](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L60-L75) consulta o banco e, para contas existentes, verifica a senha com [`scryptSync`](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/db.js#L16-L19) sem limitar a frequência das requisições. | Na Fase 3, AppSec já havia recomendado limitar as [tentativas de login por conta](recomendacoes-appsec.md#mecanismos-de-segurança) para dificultar ataques de dicionário. O CodeQL destaca o custo de processar requisições repetidas nessa rota. | **Confirmado na API.** Limitar a frequência das requisições de login e as tentativas por conta. |
-| [Clear text transmission of sensitive cookie](https://codeql.github.com/codeql-query-help/javascript/js-clear-text-cookie/) · Média | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) não exige HTTPS para o envio (`Secure`). A documentação descreve apenas o acesso local por HTTP. | O mapeamento da [fronteira de confiança](mapeamento-appsec.md#fronteira-de-confiança) já mostrava o trânsito do cookie entre navegador e API. A hipótese de manipulação do cookie não avaliava sua exposição durante o transporte. | **Ausência de `Secure` confirmada.** Exigir HTTPS em produção e habilitar o atributo no cookie de sessão, conforme a [documentação do Express](https://expressjs.com/en/resources/middleware/session/#cookiesecure). |
+| [Missing CSRF middleware](https://codeql.github.com/codeql-query-help/javascript/js-missing-token-validation/) · Alta | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) usa `SameSite=Strict`. O CodeQL não identificou proteção contra CSRF na API. | A [hipótese de abertura de chamado](mapeamento-appsec.md#hipóteses-de-ameaça) previa uma sessão associada à conta errada. Em um CSRF, a sessão pode estar correta e o titular desconhecer a solicitação. | **Proteção parcial.** Validar a origem das requisições de escrita, conforme a [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin). |
+| [Missing rate limiting](https://codeql.github.com/codeql-query-help/javascript/js-missing-rate-limiting/) · Alta | A [rota de login](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L60-L75) verifica senhas de contas existentes com [`scryptSync`](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/db.js#L16-L19) sem limitar a frequência das requisições. | Durante os testes da Fase 3, AppSec já havia recomendado um [limite por conta](recomendacoes-appsec.md#mecanismos-de-segurança) contra ataques de dicionário. O CodeQL destacou o custo de processar logins repetidos. | **Confirmado na API.** Limitar requisições por IP e tentativas por conta. |
+| [Clear text transmission of sensitive cookie](https://codeql.github.com/codeql-query-help/javascript/js-clear-text-cookie/) · Média | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) não exige HTTPS para o envio. O ambiente local usa HTTP. | A [fronteira de confiança](mapeamento-appsec.md#fronteira-de-confiança) mostrava o trânsito do cookie, mas a análise não avaliou sua exposição no transporte. | **Ausência de `Secure` confirmada.** Exigir HTTPS em produção e ativar o atributo no cookie, conforme a [documentação do Express](https://expressjs.com/en/resources/middleware/session/#cookiesecure). |
 
 ## Remediação dos alertas
 
@@ -87,3 +87,9 @@ O alerta de CSRF bloqueou o merge pela severidade alta. Após a correção, rest
 Após o merge, a nova análise da `main` encerrou os três alertas originais como corrigidos (`Closed as fixed`). Nenhum alerta ficou aberto no painel do CodeQL.
 
 [![Code scanning da main com os três alertas originais encerrados como corrigidos e zero alertas abertos](imagens/alertas-corrigidos-main.png)](imagens/alertas-corrigidos-main.png)
+
+## Limites das tentativas de login
+
+A [recomendação inicial](recomendacoes-appsec.md#mecanismos-de-segurança) previa aumentar o tempo de espera a cada falha. Para simplificar a implementação, a [API](../src/auth.js) usa uma janela fixa de um minuto. Os limites de 20 requisições por IP e três falhas por conta são parâmetros de demonstração, sem calibração com dados de produção.
+
+O [teste por conta](../test/api.test.js) mostra o custo dessa escolha. Após três falhas, até uma tentativa com a senha correta recebe `429` enquanto a janela estiver ativa. Terceiros podem provocar essa [indisponibilidade temporária](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) para o titular. Já o limite por IP pode afetar várias pessoas que compartilham o mesmo endereço.
