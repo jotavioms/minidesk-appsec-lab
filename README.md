@@ -9,17 +9,18 @@ A proteção da `main` foi configurada diretamente no GitHub e só entrou em vig
 ```mermaid
 flowchart TD
     accTitle: Do MiniDesk 1.0.0 à versão final
-    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Após a correção dos alertas iniciais, os desenvolvedores incorporam as mudanças da main e validam a refatoração localmente e no PR. A revisão final compara as duas versões do MiniDesk.
+    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Após incorporar as mudanças da main, os desenvolvedores executam os testes da API localmente. No PR, o GitHub Actions repete os testes e executa o CodeQL. A revisão final compara as duas versões do MiniDesk.
     A("MiniDesk 1.0.0") --> B("Avaliação inicial de AppSec<br/>e recomendações")
     B --> C("Desenvolvimento<br/>Refatoração do MiniDesk")
     B --> D("AppSec<br/>Testes da API e CodeQL")
     D --> E("Proteção da main<br/>Correção dos três alertas")
     C --> K("Atualização da branch<br/>com os controles da main")
     E --> K
-    K --> L("Testes e CodeQL locais")
-    L --> H{"Checks do PR aprovados<br/>no GitHub Actions?"}
+    K --> L("Testes locais da API")
+    L --> F("GitHub Actions no PR<br/>Testes da API e CodeQL")
+    F --> H{"Checks aprovados?"}
     H -->|Não| I("Ajuste no mesmo PR")
-    I --> H
+    I --> F
     H -->|Sim| G("Merge na main")
     G --> J("Revisão e release final<br/>Comparação com a 1.0.0")
 
@@ -28,7 +29,7 @@ flowchart TD
     classDef sec fill:#0a3641,stroke:#308e97,color:#cef9f8,stroke-width:1.5px
     classDef fix fill:#412818,stroke:#c68143,color:#ffe3bd,stroke-width:1.5px
     classDef done fill:#103b31,stroke:#41a380,color:#cefae7,stroke-width:1.5px
-    class A,B,G,H base
+    class A,B,F,G,H base
     class C,K,L dev
     class D,E sec
     class I fix
@@ -80,4 +81,4 @@ No [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), os testes p
 
 Para facilitar a manutenção por outras equipes, a equipe de desenvolvimento separou a navegação, a renderização das telas e as chamadas HTTP no frontend. Na API, as rotas de autenticação e de chamados passaram a ter [módulos próprios](docs/aplicacao.md#organização-do-código).
 
-A refatoração partiu da `main` com os controles da Fase 3. Na validação local, os 18 testes passaram com as mesmas verificações e o CodeQL concluiu a análise sem alertas.
+Com os controles da Fase 3 incorporados à refatoração, os desenvolvedores executaram `npm test` localmente e os 18 testes passaram. No [PR #5](https://github.com/jotavioms/minidesk-appsec-lab/pull/5), o GitHub Actions repete os testes e executa a análise estática com o CodeQL.
