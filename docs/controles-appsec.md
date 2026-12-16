@@ -63,3 +63,27 @@ Para validar a implantação do SAST, AppSec conferiu o painel **Security and qu
 | [Missing CSRF middleware](https://codeql.github.com/codeql-query-help/javascript/js-missing-token-validation/) · Alta | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) usa `SameSite=Strict`. O CodeQL não identificou um middleware de proteção contra CSRF. | A [hipótese de abertura de chamado](mapeamento-appsec.md#hipóteses-de-ameaça) em nome de outra pessoa previa uma associação incorreta da sessão. Em um CSRF, a sessão pode estar correta e o titular ainda assim desconhecer a solicitação. | **Proteção parcial.** Falta validar a origem das requisições que alteram o estado da aplicação, conforme recomenda a [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin). |
 | [Missing rate limiting](https://codeql.github.com/codeql-query-help/javascript/js-missing-rate-limiting/) · Alta | A [rota de login](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L60-L75) consulta o banco e, para contas existentes, verifica a senha com [`scryptSync`](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/db.js#L16-L19) sem limitar a frequência das requisições. | Na Fase 3, AppSec já havia recomendado limitar as [tentativas de login por conta](recomendacoes-appsec.md#mecanismos-de-segurança) para dificultar ataques de dicionário. O CodeQL destaca o custo de processar requisições repetidas nessa rota. | **Confirmado na API.** Limitar a frequência das requisições de login e as tentativas por conta. |
 | [Clear text transmission of sensitive cookie](https://codeql.github.com/codeql-query-help/javascript/js-clear-text-cookie/) · Média | O [cookie de sessão](https://github.com/jotavioms/minidesk-appsec-lab/blob/1.0.0/src/app.js#L31-L37) não exige HTTPS para o envio (`Secure`). A documentação descreve apenas o acesso local por HTTP. | O mapeamento da [fronteira de confiança](mapeamento-appsec.md#fronteira-de-confiança) já mostrava o trânsito do cookie entre navegador e API. A hipótese de manipulação do cookie não avaliava sua exposição durante o transporte. | **Ausência de `Secure` confirmada.** Exigir HTTPS em produção e habilitar o atributo no cookie de sessão, conforme a [documentação do Express](https://expressjs.com/en/resources/middleware/session/#cookiesecure). |
+
+## Remediação dos alertas
+
+AppSec planejou um PR para cada correção. No [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), os 11 testes passaram após a implementação do rate limiting, mas o GitHub bloqueou o merge. O CodeQL classificou o [alerta de CSRF](imagens/alerta-csrf-pr.png) como novo nas alterações do PR, embora ele já constasse na triagem da `main`.
+
+Diante do bloqueio, a equipe reuniu as três correções no mesmo PR e manteve um commit por implementação. A tabela mostra o total de testes e os alertas que permaneceram na análise local do CodeQL a cada entrega.
+
+| Entrega | O que mudou | Testes aprovados | Alertas restantes |
+| --- | --- | ---: | --- |
+| Rate limiting | A API limita o login a 20 requisições por IP e três falhas por conta em janelas de um minuto. Ao exceder um dos limites, retorna `429`. | 11 | CSRF e cookie de sessão |
+| Proteção contra CSRF | A API valida a origem das requisições de escrita, inclusive no login. Nas operações de escrita autenticadas, exige também o token CSRF da sessão. O logout sem token ou com token inválido retorna `403` e a sessão permanece ativa. | 16 | Cookie de sessão |
+| Cookie de sessão | Em produção, o MiniDesk recusa o acesso por HTTP ao frontend e à API. O teste de login por HTTPS usa um certificado temporário e confirma o atributo `Secure` no cookie. O desenvolvimento local continua em HTTP. | 18 | Nenhum |
+
+### Bloqueio e liberação do merge
+
+| Após o rate limiting | Após a correção de CSRF |
+| --- | --- |
+| [![Testes aprovados e merge bloqueado pelo CodeQL por um alerta de severidade alta](imagens/merge-bloqueado-csrf.png)](imagens/merge-bloqueado-csrf.png) | [![Três checks aprovados e merge liberado após a correção de CSRF](imagens/merge-liberado-csrf.png)](imagens/merge-liberado-csrf.png) |
+
+O alerta de CSRF bloqueou o merge pela severidade alta. Após a correção, restava o alerta do cookie, de severidade média e abaixo do limite de bloqueio. A equipe corrigiu o cookie e aguardou a aprovação dos [três checks](imagens/checks-remediacao.png) antes de integrar a mudança.
+
+Após o merge, a nova análise da `main` encerrou os três alertas originais como corrigidos (`Closed as fixed`). Nenhum alerta ficou aberto no painel do CodeQL.
+
+[![Code scanning da main com os três alertas originais encerrados como corrigidos e zero alertas abertos](imagens/alertas-corrigidos-main.png)](imagens/alertas-corrigidos-main.png)
