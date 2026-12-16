@@ -91,7 +91,7 @@ Os 18 testes passaram na execução local com `npm test`. No [PR #5](https://git
 
 Após a integração da refatoração, AppSec revisou a cobertura das [regras de acesso](docs/aplicacao.md#operações-e-permissões) do MiniDesk. Os testes já verificavam se a listagem retornava apenas os chamados do colaborador autenticado. Faltava verificar se ele conseguia consultar ou editar um chamado de outro colaborador ao informar o ID diretamente na requisição.
 
-A [API](src/tickets.js) já verificava a propriedade do chamado nas duas operações. Para proteger essa regra contra regressões, AppSec acrescentou dois [testes de autorização](test/api.test.js).
+A [API](src/tickets.js) já verificava a propriedade do chamado nas duas operações. Os novos [testes de autorização](test/api.test.js) usam duas contas com o papel de `colaborador`.
 
-- **Consulta.** Bruno consegue consultar o próprio chamado. Ao consultar o mesmo ID, Ana recebe `404` com a mensagem `Chamado não encontrado.`, sem os dados do chamado.
-- **Edição.** Ana tenta alterar o título e a descrição de um chamado aberto de Bruno e recebe a mesma resposta. Uma nova consulta com a conta de Bruno confirma que todos os campos permaneceram intactos.
+- **Consulta.** O primeiro usuário consegue consultar o próprio chamado. Ao informar o mesmo ID, o segundo recebe `404` com a mensagem `Chamado não encontrado.`, sem os dados do chamado.
+- **Edição.** O segundo usuário tenta alterar o título e a descrição do chamado ainda aberto e recebe a mesma resposta. O proprietário consulta o chamado novamente e confirma que todos os campos permaneceram intactos.
