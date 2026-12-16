@@ -3,17 +3,34 @@
 ## Arquitetura
 
 ```mermaid
-flowchart LR
-    browser["Navegador<br/>HTML, CSS e JS"] <-->|"HTTP local e cookie"| api["Express<br/>Arquivos estáticos, API e autorização"]
-    api <-->|"ID da conta"| session["Sessões em memória"]
-    api <-->|"Consultas e gravações"| sqlite["SQLite<br/>Contas e chamados"]
+flowchart TD
+    accTitle: Arquitetura do MiniDesk
+    accDescr: O Express recebe requisições do navegador. A autenticação consulta as sessões em memória e as contas no SQLite. As rotas de chamados aplicam as permissões da conta autenticada.
+    browser["Navegador<br/>Interface e serviços HTTP"] <-->|"Mesma origem"| app["Express<br/>create-app.js"]
+    app --> auth["Sessão e autenticação<br/>auth.js"]
+    auth <-->|"ID da conta e token CSRF"| session["Sessões em memória"]
+    auth -->|"Conta autenticada"| tickets["Gestão de chamados<br/>tickets.js"]
+    auth <-->|"Contas"| sqlite["SQLite"]
+    tickets <-->|"Chamados"| sqlite
 ```
+
+### Organização do código
+
+| Área | Onde procurar |
+| --- | --- |
+| Navegação e telas | [main.js](../public/main.js) coordena os eventos e passa a conta e o chamado para cada ação. [views.js](../public/views.js) atualiza o DOM. |
+| Requisições | Os serviços de [sessão](../public/services/session-service.js) e [chamados](../public/services/ticket-service.js) definem as rotas e os métodos HTTP. O [cliente HTTP](../public/services/http-client.js) envia as requisições e mantém o token CSRF em memória. |
+| Inicialização | [server.js](../src/server.js) abre o banco e inicia o servidor. [create-app.js](../src/create-app.js) monta o Express e define a ordem dos middlewares e das rotas. |
+| Autenticação | [auth.js](../src/auth.js) limita as tentativas de login, gerencia a sessão e identifica a conta. [csrf.js](../src/csrf.js) valida a origem e o token da sessão. |
+| Chamados | [tickets.js](../src/tickets.js) valida os dados, aplica as regras de acesso e executa as consultas parametrizadas. |
+| Banco de dados | [db.js](../src/db.js) cria as tabelas e carrega as contas e os chamados de demonstração em uma única transação. |
 
 ### Fluxo de requisição
 
 1. O navegador carrega a interface e envia as ações para a API na mesma origem.
-2. No login, o Express verifica a senha, guarda o ID da conta na sessão e envia um cookie que identifica a sessão. Reiniciar o servidor encerra as sessões.
-3. Em uma requisição autenticada, a API carrega a conta no SQLite, aplica a regra de acesso e consulta ou grava o chamado.
+2. No login, a API verifica as credenciais e guarda o ID da conta e o token CSRF na sessão. O navegador recebe o cookie de sessão e o cliente HTTP lê o token no cabeçalho `X-CSRF-Token`.
+3. Ao recarregar a página, o frontend recupera a conta e o token por `GET /api/me`. Reiniciar o servidor encerra as sessões.
+4. A API confere a origem das operações de escrita, inclusive no login. Para as escritas autenticadas, também exige o token CSRF. As rotas de chamados consultam a conta identificada pela sessão para aplicar as permissões abaixo.
 
 ## Operações e permissões
 
@@ -79,6 +96,10 @@ Confirme que a tela de login aparece no navegador e entre com uma conta de demon
 [Abrir o MiniDesk](http://127.0.0.1:3000)
 
 [Contas de demonstração](#contas-de-demonstração)
+
+O servidor local usa HTTP em `127.0.0.1` e a porta definida por `PORT` (padrão `3000`). Por padrão, a API aceita essa mesma origem. Se configurar `APP_ORIGIN`, use a origem exata do frontend, com protocolo e porta, sem caminho.
+
+Com `NODE_ENV=production`, a aplicação recusa requisições HTTP e marca o cookie de sessão como `Secure`. O comando `npm start` inicia apenas o servidor HTTP local. Os testes de HTTPS usam um servidor temporário com certificado gerado em memória.
 
 ### Testes
 

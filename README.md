@@ -2,34 +2,34 @@
 
 Este projeto simula a entrada de uma equipe de AppSec em uma empresa com um sistema interno em produção. O objetivo é conhecer as práticas de segurança existentes e incorporar esse trabalho à rotina de desenvolvimento.
 
-O [plano do laboratório](docs/plano.md) organiza o case em cinco fases. Enquanto o time de desenvolvimento refatora o MiniDesk, AppSec transforma as regras de autorização em testes automatizados. Com os controles integrados à `main`, o PR de refatoração permitirá verificar se a integração contínua (CI) detecta regressões de segurança e bloqueia o merge.
+O [plano do laboratório](docs/plano.md) organiza o case em cinco fases. Após as primeiras conversas com AppSec, o time de desenvolvimento prioriza uma refatoração que já estava no backlog. Em paralelo, AppSec amplia os testes da API e integra a análise estática ao GitHub Actions. Com os controles ativos na `main`, os próprios desenvolvedores podem verificar se a reorganização do código preserva as regras de acesso.
 
 A proteção da `main` foi configurada diretamente no GitHub e só entrou em vigor após o merge do PR de AppSec. Como essa ativação não aparece no histórico de commits, adotamos um [histórico de mudanças (CHANGELOG)](CHANGELOG.md) para registrar quando essas configurações passaram a valer e acompanhar a evolução do projeto.
 
 ```mermaid
 flowchart TD
     accTitle: Do MiniDesk 1.0.0 à versão final
-    accDescr: Após a avaliação inicial, desenvolvimento e AppSec trabalham em paralelo. O PR de refatoração passa pelos controles da main. Se uma verificação obrigatória falhar, a mudança volta para correção antes do merge.
+    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Após a correção dos alertas iniciais, os desenvolvedores incorporam as mudanças da main e validam a refatoração localmente e no PR. A revisão final compara as duas versões do MiniDesk.
     A("MiniDesk 1.0.0") --> B("Avaliação inicial de AppSec<br/>e recomendações")
     B --> C("Desenvolvimento<br/>Refatoração do MiniDesk")
-    B --> D("AppSec<br/>Testes de autorização e SAST")
-    C --> K("Execução dos testes existentes")
-    D --> E("Controles integrados à main")
-    K --> F("PR de refatoração")
-    E --> F
-    F --> G("Verificações no GitHub Actions")
-    G --> H{"CI aprovada?"}
-    H -->|Não| I("Análise e correção")
-    I --> G
-    H -->|Sim| J("Merge na main e release final")
+    B --> D("AppSec<br/>Testes da API e CodeQL")
+    D --> E("Proteção da main<br/>Correção dos três alertas")
+    C --> K("Atualização da branch<br/>com os controles da main")
+    E --> K
+    K --> L("Testes e CodeQL locais")
+    L --> H{"Checks do PR aprovados<br/>no GitHub Actions?"}
+    H -->|Não| I("Ajuste no mesmo PR")
+    I --> H
+    H -->|Sim| G("Merge na main")
+    G --> J("Revisão e release final<br/>Comparação com a 1.0.0")
 
     classDef base fill:#112b45,stroke:#355875,color:#dceeff,stroke-width:1.5px
     classDef dev fill:#1c2853,stroke:#7084cc,color:#e0e7ff,stroke-width:1.5px
     classDef sec fill:#0a3641,stroke:#308e97,color:#cef9f8,stroke-width:1.5px
     classDef fix fill:#412818,stroke:#c68143,color:#ffe3bd,stroke-width:1.5px
     classDef done fill:#103b31,stroke:#41a380,color:#cefae7,stroke-width:1.5px
-    class A,B,F,G,H base
-    class C,K dev
+    class A,B,G,H base
+    class C,K,L dev
     class D,E sec
     class I fix
     class J done
@@ -75,3 +75,9 @@ Em paralelo à refatoração do MiniDesk, AppSec ampliou a cobertura dos testes 
 Após o merge do [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1), a primeira análise do CodeQL na `main` apontou [três alertas no código legado](docs/controles-appsec.md#triagem-inicial-do-codeql). Com essa análise como referência, entraram em vigor as [regras de proteção da branch](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main).
 
 No [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), os testes passaram, mas o alerta de CSRF bloqueou o merge. A Fase 3 terminou com 18 testes automatizados e a [correção dos três alertas](docs/controles-appsec.md#remediação-dos-alertas) confirmada na `main`.
+
+## Fase 4 - Refatoração do MiniDesk
+
+Para facilitar a manutenção por outras equipes, a equipe de desenvolvimento separou a navegação, a renderização das telas e as chamadas HTTP no frontend. Na API, as rotas de autenticação e de chamados passaram a ter [módulos próprios](docs/aplicacao.md#organização-do-código).
+
+A refatoração partiu da `main` com os controles da Fase 3. Na validação local, os 18 testes passaram com as mesmas verificações e o CodeQL concluiu a análise sem alertas.
