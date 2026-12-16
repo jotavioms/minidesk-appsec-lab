@@ -10,6 +10,7 @@ if (!existsSync(dbPath)) {
 
 const db = new DatabaseSync(dbPath, { timeout: 5000 });
 const port = Number(process.env.PORT ?? 3000);
-const server = createApp(db).listen(port, '127.0.0.1', () => {
+const allowedOrigin = process.env.APP_ORIGIN ?? `http://127.0.0.1:${port}`;
+const server = createApp(db, { allowedOrigin }).listen(port, '127.0.0.1', () => {
   console.log('MiniDesk em http://127.0.0.1:%d', server.address().port);
 });

@@ -9,13 +9,14 @@ import { initializeDatabase } from '../src/db.js';
 
 let db;
 let server;
+const allowedOrigin = 'http://127.0.0.1:3000';
 const password = 'MiniDesk@2026!';
 const fields = { title: 'Teclado com defeito', description: 'Algumas teclas falham.' };
 
 beforeEach(async () => {
   db = new DatabaseSync(':memory:');
   initializeDatabase(db);
-  server = createApp(db).listen(0, '127.0.0.1');
+  server = createApp(db, { allowedOrigin }).listen(0, '127.0.0.1');
   await once(server, 'listening');
 });
 afterEach(async () => {
@@ -31,14 +32,25 @@ afterEach(async () => {
   }
 });
 
+function createAgent() {
+  return request.agent(server).set('Origin', allowedOrigin);
+}
+
 async function signIn(login) {
-  const agent = request.agent(server);
-  await agent.post('/api/login').send({ login, password }).expect(200);
+  const agent = createAgent();
+  const response = await agent.post('/api/login').send({ login, password }).expect(200);
+  const csrfToken = response.headers['x-csrf-token'];
+  assert.ok(csrfToken);
+  agent.use((req) => {
+    if (['POST', 'PATCH'].includes(req.method)) {
+      req.set('X-CSRF-Token', csrfToken);
+    }
+  });
   return agent;
 }
 
 test('autentica, recupera a conta da sessão e encerra a sessão no logout', async () => {
-  const visitor = request(server);
+  const visitor = createAgent();
   await visitor.get('/api/tickets').expect(401);
   await visitor.post('/api/login').send({ login: 'ana', password: 'incorreta' }).expect(401);
   const ana = await signIn('ana');
@@ -50,7 +62,7 @@ test('autentica, recupera a conta da sessão e encerra a sessão no logout', asy
 });
 
 test('usuário com senha inválida não é autenticado', async () => {
-  const visitor = request.agent(server);
+  const visitor = createAgent();
   await visitor.post('/api/login').send({ login: 'ana', password: 'incorreta' }).expect(401);
   await visitor.get('/api/me').expect(401);
 });
@@ -119,7 +131,7 @@ test('colaborador não pode encerrar seu próprio chamado', async () => {
   assert.equal(tickets[0].owner_id, account.id);
   assert.equal(tickets[0].status, 'aberto');
   const path = `/api/tickets/${tickets[0].id}`;
-  await ana.post(`${path}/close`).expect(403);
+  await ana.post(`${path}/close`).expect(403, { error: 'Ação não permitida.' });
   const { body: ticket } = await ana.get(path).expect(200);
   assert.equal(ticket.status, 'aberto');
 });
@@ -148,12 +160,12 @@ test('reinicialização troca senhas anteriores sem alterar senhas personalizada
 
   await signIn('ana');
   await signIn('admin');
-  await request(server).post('/api/login').send({ login: 'ana', password: previous }).expect(401);
+  await createAgent().post('/api/login').send({ login: 'ana', password: previous }).expect(401);
   assert.equal(db.prepare('SELECT password_hash FROM users WHERE login = ?').get('bruno').password_hash, customHash);
 });
 
 test('bloqueia novas requisições de login após 20 tentativas do mesmo IP', async () => {
-  const visitor = request(server);
+  const visitor = createAgent();
   for (let i = 0; i < 20; i++) {
     await visitor.post('/api/login').send({}).expect(400);
   }
@@ -162,10 +174,47 @@ test('bloqueia novas requisições de login após 20 tentativas do mesmo IP', as
 });
 
 test('bloqueia novas tentativas de login da mesma conta após 3 falhas', async () => {
-  const visitor = request.agent(server);
+  const visitor = createAgent();
   for (let i = 0; i < 3; i++) {
     await visitor.post('/api/login').send({ login: 'ana', password: 'incorreta' }).expect(401);
   }
   await visitor.post('/api/login').send({ login: 'ana', password }).expect(429);
   await visitor.post('/api/login').send({ login: 'bruno', password }).expect(200);
+});
+
+test('login sem cabeçalho Origin é recusado', async () => {
+  const visitor = request.agent(server);
+  const { body: message } = await visitor.post('/api/login').send({ login: 'ana', password }).expect(403);
+  assert.equal(message.error, 'Origem da requisição não permitida.');
+  await visitor.get('/api/me').expect(401);
+});
+
+test('login com Origin diferente da permitida é recusado', async () => {
+  const visitor = request.agent(server);
+  const { body: message } = await visitor.post('/api/login').set('Origin', 'http://127.0.0.1:3001').send({ login: 'ana', password }).expect(403);
+  assert.equal(message.error, 'Origem da requisição não permitida.');
+  await visitor.get('/api/me').expect(401);
+});
+
+test('login com Origin nulo é recusado', async () => {
+  const visitor = request.agent(server);
+  const { body: message } = await visitor.post('/api/login').set('Origin', 'null').send({ login: 'ana', password }).expect(403);
+  assert.equal(message.error, 'Origem da requisição não permitida.');
+  await visitor.get('/api/me').expect(401);
+});
+
+test('requisição autenticada sem token CSRF é recusada', async () => {
+  const visitor = createAgent();
+  await visitor.post('/api/login').send({ login: 'ana', password }).expect(200);
+  const { body: message } = await visitor.post('/api/logout').expect(403);
+  assert.equal(message.error, 'Token CSRF inválido.');
+  await visitor.get('/api/me').expect(200);
+});
+
+test('requisição autenticada com token CSRF inválido é recusada', async () => {
+  const visitor = createAgent();
+  await visitor.post('/api/login').send({ login: 'ana', password }).expect(200);
+  const { body: message } = await visitor.post('/api/logout').set('X-CSRF-Token', 'invalido').expect(403);
+  assert.equal(message.error, 'Token CSRF inválido.');
+  await visitor.get('/api/me').expect(200);
 });

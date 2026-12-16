@@ -28,7 +28,7 @@ function readTicketFields(body) {
   return { title, description };
 }
 
-export function createApp(db) {
+export function createApp(db, { allowedOrigin }) {
   const app = express();
   const api = express.Router();
   app.disable('x-powered-by');
@@ -36,6 +36,19 @@ export function createApp(db) {
   app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url))));
   api.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
+    next();
+  });
+  api.use((req, res, next) => {
+    const safeMethods = ['GET', 'HEAD', 'OPTIONS'];
+    if (safeMethods.includes(req.method)) {
+      return next();
+    }
+    const origin = req.get('Origin');
+    if (!origin || origin === 'null' || origin !== allowedOrigin) {
+      return res.status(403).json({
+        error: 'Origem da requisição não permitida.',
+      });
+    }
     next();
   });
   api.use(express.json({ limit: '16kb' }));
@@ -96,8 +109,10 @@ export function createApp(db) {
     req.session.regenerate((error) => {
       if (error) return next(error);
       req.session.userId = account.id;
+      req.session.csrfToken = randomBytes(32).toString('hex');
       req.session.save((saveError) => {
         if (saveError) return next(saveError);
+        res.set('X-CSRF-Token', req.session.csrfToken);
         res.json(findUser.get(account.id));
       });
     });
@@ -110,13 +125,28 @@ export function createApp(db) {
     next();
   });
 
+  api.use((req, res, next) => {
+    const safeMethods = ['GET', 'HEAD', 'OPTIONS'];
+    const token = req.get('X-CSRF-Token');
+    if (safeMethods.includes(req.method)) {
+      return next();
+    }
+    if (!token || token !== req.session.csrfToken) return res.status(403).json({ error: 'Token CSRF inválido.' });
+    next();
+  });
+
   api.post('/logout', (req, res, next) => {
     req.session.destroy((error) => {
       if (error) return next(error);
       res.clearCookie(cookieName).status(204).end();
     });
   });
-  api.get('/me', (req, res) => res.json(req.user));
+
+  api.get('/me', (req, res) => {
+    res.set('X-CSRF-Token', req.session.csrfToken);
+    res.json(req.user);
+  });
+
   api.get('/tickets', (req, res) => {
     res.json(req.user.role === administrator ? listAll.all() : listOwned.all(req.user.id));
   });
