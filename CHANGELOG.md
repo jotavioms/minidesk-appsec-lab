@@ -7,6 +7,7 @@
 - A partir do [mapeamento da aplicação](docs/mapeamento-appsec.md), AppSec identificou cinco lacunas na cobertura dos testes da API e registrou as [recomendações para o backlog](docs/recomendacoes-appsec.md).
 - O [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1) ampliou a cobertura de autenticação e autorização, levando o total de testes de seis para nove. O GitHub Actions passou a executar os testes e a análise estática com CodeQL nos PRs direcionados à `main`.
 - Na [triagem inicial do CodeQL](docs/controles-appsec.md#triagem-inicial-do-codeql), AppSec identificou três alertas no código legado, dois de severidade alta e um de severidade média.
+- O [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3) limitou as tentativas de login por IP e por conta, adicionou proteção contra CSRF e passou a exigir HTTPS e o atributo `Secure` no cookie de sessão em produção. Os testes da API passaram de nove para 18. Após o merge, o GitHub [encerrou os três alertas](docs/controles-appsec.md#remediação-dos-alertas) como corrigidos.
 
 ### Proteção da branch no GitHub
 
