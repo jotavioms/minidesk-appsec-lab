@@ -151,3 +151,21 @@ test('reinicialização troca senhas anteriores sem alterar senhas personalizada
   await request(server).post('/api/login').send({ login: 'ana', password: previous }).expect(401);
   assert.equal(db.prepare('SELECT password_hash FROM users WHERE login = ?').get('bruno').password_hash, customHash);
 });
+
+test('bloqueia novas requisições de login após 20 tentativas do mesmo IP', async () => {
+  const visitor = request(server);
+  for (let i = 0; i < 20; i++) {
+    await visitor.post('/api/login').send({}).expect(400);
+  }
+  const { body: message } = await visitor.post('/api/login').send({}).expect(429);
+  assert.equal(message.error, 'Muitas tentativas de login. Tente novamente mais tarde.');
+});
+
+test('bloqueia novas tentativas de login da mesma conta após 3 falhas', async () => {
+  const visitor = request.agent(server);
+  for (let i = 0; i < 3; i++) {
+    await visitor.post('/api/login').send({ login: 'ana', password: 'incorreta' }).expect(401);
+  }
+  await visitor.post('/api/login').send({ login: 'ana', password }).expect(429);
+  await visitor.post('/api/login').send({ login: 'bruno', password }).expect(200);
+});

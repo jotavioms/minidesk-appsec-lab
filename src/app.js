@@ -2,12 +2,23 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import session from 'express-session';
+import { rateLimit } from 'express-rate-limit';
 import { verifyPassword } from './db.js';
 
 const cookieName = 'minidesk.sid';
 const collaborator = 'colaborador';
 const administrator = 'administrador';
 const ticketColumns = 'id, owner_id, title, description, status';
+
+function validateLoginFields(req, res, next) {
+  const { login, password } = req.body ?? {};
+
+  if (typeof login !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'Informe usuário e senha.' });
+  }
+
+  next();
+}
 
 function readTicketFields(body) {
   if (typeof body?.title !== 'string' || typeof body?.description !== 'string') return null;
@@ -57,11 +68,27 @@ export function createApp(db) {
     RETURNING ${ticketColumns}
   `);
 
-  api.post('/login', (req, res, next) => {
+  const loginIpLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    message: {
+      error: 'Muitas tentativas de login. Tente novamente mais tarde.',
+    },
+  });
+
+  const loginAccountLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 3,
+    keyGenerator: (req) => req.body.login.trim(),
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+    message: {
+      error: 'Muitas tentativas de login. Tente novamente mais tarde.',
+    },
+  });
+
+  api.post('/login', loginIpLimiter, validateLoginFields, loginAccountLimiter, (req, res, next) => {
     const { login, password } = req.body ?? {};
-    if (typeof login !== 'string' || typeof password !== 'string') {
-      return res.status(400).json({ error: 'Informe usuário e senha.' });
-    }
     const account = findCredentials.get(login.trim());
     if (!account || !verifyPassword(password, account.password_hash)) {
       return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
