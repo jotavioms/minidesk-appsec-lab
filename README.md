@@ -12,7 +12,8 @@ A primeira análise do código legado gerou três alertas. A equipe começou lim
 
 | O que mudou | [MiniDesk 1.0.0](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0) | MiniDesk 2.0.0 |
 | --- | --- | --- |
-| Testes da API | 6 | [21](test/api.test.js) |
+| Testes da API | 6 | [21](test/api/api.test.js) |
+| Testes end-to-end (E2E) | 0 | [9](test/e2e/frontend.spec.js) |
 | Alertas do CodeQL | [3 no legado](docs/imagens/alertas-codeql-main.png) | [3 corrigidos](docs/imagens/alertas-corrigidos-main.png) |
 | Integração na `main` | Sem automação no repositório | [PR obrigatório](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main), testes e CodeQL |
 
@@ -25,7 +26,7 @@ O [plano do laboratório](docs/plano.md) organiza o trabalho em cinco fases. Ap�
 ```mermaid
 flowchart TD
     accTitle: Do MiniDesk 1.0.0 ao MiniDesk 2.0.0
-    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Os desenvolvedores executam os testes localmente. No PR, o GitHub Actions repete os testes e executa o CodeQL. Após o merge da refatoração, AppSec amplia a cobertura dos testes de autorização e de sessão.
+    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Os desenvolvedores executam os testes localmente. No PR, o GitHub Actions repete os testes e executa o CodeQL. Após o merge da refatoração, AppSec amplia a cobertura de autorização e sessão. As duas equipes implementam os testes E2E.
     A("MiniDesk 1.0.0<br/>Aplicação legada") --> B("Avaliação de AppSec<br/>e recomendações")
     B --> C("Desenvolvimento<br/>Refatoração do MiniDesk")
     B --> D("AppSec<br/>Testes da API e CodeQL")
@@ -33,7 +34,7 @@ flowchart TD
     D --> E("Proteção da main<br/>e correção dos alertas")
     L --> F("PR de refatoração<br/>Testes da API e CodeQL")
     E --> F
-    F --> J("Revisão após o merge<br/>Autorização e sessão")
+    F --> J("Após o merge<br/>Autorização, sessão e testes E2E")
     J --> M("MiniDesk 2.0.0")
 
     classDef base fill:#112b45,stroke:#355875,color:#dceeff,stroke-width:1.5px
@@ -93,19 +94,25 @@ Os 18 testes passaram na execução local com `npm test`. No [PR #5](https://git
 
 Após a integração da refatoração, AppSec revisou a cobertura das [regras de acesso](docs/aplicacao.md#operações-e-permissões) do MiniDesk. Os testes já verificavam se a listagem retornava apenas os chamados do colaborador autenticado. Faltava verificar se ele conseguia consultar ou editar um chamado de outro colaborador ao informar o ID diretamente na requisição.
 
-A [API](src/tickets.js) já verificava a propriedade do chamado nas duas operações. No [PR #6](https://github.com/jotavioms/minidesk-appsec-lab/pull/6), AppSec acrescentou dois [testes de autorização](test/api.test.js) com contas distintas de colaboradores, elevando o total de 18 para 20.
+A [API](src/tickets.js) já verificava a propriedade do chamado nas duas operações. No [PR #6](https://github.com/jotavioms/minidesk-appsec-lab/pull/6), AppSec acrescentou dois [testes de autorização](test/api/api.test.js) com contas distintas de colaboradores, elevando o total de 18 para 20.
 
 - **Consulta.** O primeiro usuário consegue consultar o próprio chamado. Ao informar o mesmo ID, o segundo recebe `404` com a mensagem `Chamado não encontrado.`, sem os dados do chamado.
 - **Edição.** O segundo usuário tenta alterar o título e a descrição do chamado ainda aberto e recebe a mesma resposta. O proprietário consulta o chamado novamente e confirma que todos os campos permaneceram intactos.
 
 #### Integridade do cookie de sessão
 
-Os testes entre colaboradores partiam de sessões válidas. Para retomar a [hipótese de manipulação do cookie](docs/mapeamento-appsec.md#hipóteses-de-ameaça), AppSec acrescentou um [teste da API](test/api.test.js) que consulta `GET /api/me` duas vezes, mantendo o mesmo identificador de sessão.
+Os testes entre colaboradores partiam de sessões válidas. Para retomar a [hipótese de manipulação do cookie](docs/mapeamento-appsec.md#hipóteses-de-ameaça), AppSec acrescentou um [teste da API](test/api/api.test.js) que consulta `GET /api/me` duas vezes, mantendo o mesmo identificador de sessão.
 
 - **Cookie original.** A API retornou `200` e os mesmos dados da conta autenticada no login.
 - **Assinatura alterada.** A API retornou `401` sem expor os dados da conta.
 
 A reutilização de um cookie válido obtido por terceiros ficou fora dessa verificação.
+
+#### Testes E2E no navegador
+
+Os testes da API enviavam o token CSRF diretamente. No navegador, a equipe confirmou que o [cliente HTTP](public/services/http-client.js) recupera o token após recarregar a página e permite salvar uma edição.
+
+Desenvolvimento e AppSec implementaram [nove testes E2E](test/e2e/frontend.spec.js) com Playwright e Chromium. Os testes cobrem login, gestão de chamados e logout. Também verificam as ações disponíveis por papel, a exibição de HTML como texto e o isolamento dos chamados ao [trocar de conta](docs/recomendacoes-appsec.md#casos-remanescentes-a-investigar) no mesmo navegador.
 
 ## Conclusão
 
@@ -114,7 +121,7 @@ Ao planejar o laboratório, eu previa que AppSec revisaria a refatoração manua
 ### Valores entregues
 
 - **Proteção da aplicação.** AppSec tratou os [três alertas do legado](docs/imagens/alertas-corrigidos-main.png) e deixou verificações automáticas para as próximas mudanças no login, na proteção contra CSRF e no transporte do cookie de sessão.
-- **Conhecimento compartilhado.** As cinco [recomendações de cobertura](docs/recomendacoes-appsec.md#cobertura-dos-testes-automatizados) viraram exemplos que os desenvolvedores podem executar. Quando um colaborador tenta encerrar um chamado, o [teste](test/api.test.js) verifica a recusa e confirma que o chamado continua aberto.
+- **Conhecimento compartilhado.** As cinco [recomendações de cobertura](docs/recomendacoes-appsec.md#cobertura-dos-testes-automatizados) viraram exemplos que os desenvolvedores podem executar. Quando um colaborador tenta encerrar um chamado, o [teste](test/api/api.test.js) verifica a recusa e confirma que o chamado continua aberto.
 - **Autonomia na entrega.** A refatoração alterou 14 arquivos do frontend e da API e reutilizou os 18 testes existentes. Naquela [execução do PR](docs/imagens/checks-refatoracao.png), os testes levaram 11 segundos e a análise estática, 58 segundos.
 
 ### Aprendizados
@@ -138,11 +145,9 @@ Ao planejar o laboratório, eu previa que AppSec revisaria a refatoração manua
 **Pendências da avaliação inicial**
 
 - **Auditoria dos chamados.** Implementar o [histórico de alterações](docs/recomendacoes-appsec.md#mecanismos-de-segurança) para identificar quem editou ou encerrou um chamado, quando e o que mudou.
-- **Testes de sessão.** Verificar se a listagem respeita a [conta autenticada](docs/recomendacoes-appsec.md#casos-remanescentes-a-investigar) após a troca de usuário no mesmo navegador.
 
 **Possibilidades para uma nova etapa**
 
 - **Gestão de alertas.** Definir quem acompanha os alertas que não bloqueiam o merge até sua resolução.
-- **Segurança do frontend.** Testar no navegador se o [cliente HTTP](public/services/http-client.js) recupera o token CSRF após recarregar a página e permite salvar um chamado.
 - **Dependências (SCA).** Verificar se as atualizações introduzem dependências com vulnerabilidades conhecidas.
 - **Análise dinâmica (DAST).** Avaliar que cobertura adicional a inspeção de cabeçalhos e cookies oferece com o MiniDesk em execução.

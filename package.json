@@ -9,7 +9,9 @@
   "scripts": {
     "init-db": "node src/db.js",
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "npm run test-api && npm run test-e2e",
+    "test-api": "node --test \"test/api/**/*.test.js\"",
+    "test-e2e": "playwright test e2e"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -17,6 +19,7 @@
     "express-session": "^1.18.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "selfsigned": "^5.5.0",
     "supertest": "^7.1.4"
   }

@@ -24,6 +24,7 @@
 
 - No [PR #6](https://github.com/jotavioms/minidesk-appsec-lab/pull/6), AppSec incluiu [dois testes](README.md#revisão-da-cobertura-de-autorização) para verificar que um colaborador não consegue consultar nem editar chamados de outra conta pelo ID. Os testes da API passaram de 18 para 20.
 - O 21º teste da API verifica se a alteração da assinatura do [cookie de sessão](README.md#integridade-do-cookie-de-sessão) impede o acesso aos dados da conta.
+- Desenvolvimento e AppSec incluíram [nove testes E2E](README.md#testes-e2e-no-navegador) com Playwright. O comando `npm test` passou a executar os testes da API e E2E.
 
 ## [1.0.0 - Aplicação Legada](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0)
 

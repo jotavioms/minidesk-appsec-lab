@@ -6,8 +6,8 @@ import { beforeEach, afterEach, test } from 'node:test';
 import request from 'supertest';
 import { createServer } from 'node:https';
 import selfsigned from 'selfsigned';
-import { createApp } from '../src/create-app.js';
-import { initializeDatabase } from '../src/db.js';
+import { createApp } from '../../src/create-app.js';
+import { initializeDatabase } from '../../src/db.js';
 
 let db;
 let server;
