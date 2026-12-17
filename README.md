@@ -13,7 +13,7 @@ A primeira análise do código legado gerou três alertas. A equipe começou lim
 | O que mudou | [MiniDesk 1.0.0](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0) | MiniDesk 2.0.0 |
 | --- | --- | --- |
 | Testes da API | 6 | [21](test/api/api.test.js) |
-| Testes end-to-end (E2E) | 0 | [9](test/e2e/frontend.spec.js) |
+| Testes end-to-end (E2E) | 0 | [10](test/e2e/frontend.spec.js) |
 | Alertas do CodeQL | [3 no legado](docs/imagens/alertas-codeql-main.png) | [3 corrigidos](docs/imagens/alertas-corrigidos-main.png) |
 | Integração na `main` | Sem automação no repositório | [PR obrigatório](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main), testes e CodeQL |
 
@@ -112,7 +112,9 @@ A reutilização de um cookie válido obtido por terceiros ficou fora dessa veri
 
 Os testes da API enviavam o token CSRF diretamente. No navegador, a equipe confirmou que o [cliente HTTP](public/services/http-client.js) recupera o token após recarregar a página e permite salvar uma edição.
 
-Desenvolvimento e AppSec implementaram [nove testes E2E](test/e2e/frontend.spec.js) com Playwright e Chromium. Os testes cobrem login, gestão de chamados e logout. Também verificam as ações disponíveis por papel, a exibição de HTML como texto e o isolamento dos chamados ao [trocar de conta](docs/recomendacoes-appsec.md#casos-remanescentes-a-investigar) no mesmo navegador.
+No [PR #9](https://github.com/jotavioms/minidesk-appsec-lab/pull/9), Desenvolvimento e AppSec implementaram nove testes E2E com Playwright e Chromium. Os testes cobrem login, gestão de chamados e logout. Também verificam as ações disponíveis por papel, a exibição de HTML como texto e o isolamento dos chamados ao [trocar de conta](docs/recomendacoes-appsec.md#casos-remanescentes-a-investigar) no mesmo navegador.
+
+Na validação da versão 2.0.0 com latência simulada, uma consulta iniciada antes do logout voltou a exibir o chamado depois que a API encerrou a sessão. O frontend passou a cancelar as requisições pendentes ao encerrar a sessão. O [teste de regressão](test/e2e/frontend.spec.js) verifica se a tela de login permanece visível quando a resposta atrasa.
 
 ## Conclusão
 

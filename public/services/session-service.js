@@ -1,4 +1,4 @@
-import { clearCsrfToken, request } from './http-client.js';
+import { clearSession, request } from './http-client.js';
 
 export function fetchUser() {
   return request('/me');
@@ -10,5 +10,5 @@ export function signIn(credentials) {
 
 export async function signOut() {
   await request('/logout', 'POST');
-  clearCsrfToken();
+  clearSession();
 }

@@ -1,4 +1,5 @@
 let csrfToken;
+let sessionRequests = new AbortController();
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -7,8 +8,10 @@ export class ApiError extends Error {
   }
 }
 
-export function clearCsrfToken() {
+export function clearSession() {
   csrfToken = undefined;
+  sessionRequests.abort();
+  sessionRequests = new AbortController();
 }
 
 function buildHeaders(method, body) {
@@ -24,21 +27,26 @@ function buildHeaders(method, body) {
 }
 
 export async function request(path, method = 'GET', body) {
+  const { signal } = sessionRequests;
   const response = await fetch(`/api${path}`, {
     method,
+    signal,
     headers: buildHeaders(method, body),
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const receivedToken = response.headers.get('X-CSRF-Token');
-  if (receivedToken) csrfToken = receivedToken;
   if (response.status === 204) return;
 
   const result = await response.json();
+  signal.throwIfAborted();
+
   if (!response.ok) {
-    if (response.status === 401) clearCsrfToken();
+    if (response.status === 401) clearSession();
     throw new ApiError(response.status, result.error);
   }
+
+  const receivedToken = response.headers.get('X-CSRF-Token');
+  if (receivedToken) csrfToken = receivedToken;
 
   return result;
 }
