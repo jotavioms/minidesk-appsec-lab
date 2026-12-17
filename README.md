@@ -8,11 +8,11 @@ O MiniDesk é um sistema interno de chamados de TI. Este laboratório simula a e
 
 Para que os desenvolvedores recebessem esse retorno antes de integrar mudanças, a equipe configurou o GitHub para executar os testes e analisar o código com o CodeQL a cada proposta de alteração (pull request ou PR).
 
-A primeira análise do código legado gerou três alertas. A equipe começou limitando as tentativas de login. **Mesmo com todos os testes aprovados, o GitHub [bloqueou a integração](docs/imagens/merge-bloqueado-csrf.png) por causa de um alerta de severidade alta sobre requisições forjadas (CSRF).** A equipe reuniu as três correções no [mesmo PR](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), reforçando a proteção contra CSRF e exigindo HTTPS em produção para proteger o cookie de sessão. Após a integração, o GitHub encerrou os três alertas como corrigidos.
+A primeira análise do código legado gerou três alertas. A equipe começou limitando as tentativas de login. **Mesmo com todos os testes aprovados, o GitHub [bloqueou a integração](docs/imagens/merge-bloqueado-csrf.png) por causa de um alerta de severidade alta sobre requisições forjadas (CSRF).** A equipe reuniu as três correções no [mesmo PR](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), reforçou a proteção contra CSRF e validou em testes a recusa de conexões HTTP e a proteção do cookie de sessão no modo de produção. Após a integração, o GitHub encerrou os três alertas como corrigidos.
 
 | O que mudou | [MiniDesk 1.0.0](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0) | MiniDesk 2.0.0 |
 | --- | --- | --- |
-| Testes da API | 6 | [20](test/api.test.js) |
+| Testes da API | 6 | [21](test/api.test.js) |
 | Alertas do CodeQL | [3 no legado](docs/imagens/alertas-codeql-main.png) | [3 corrigidos](docs/imagens/alertas-corrigidos-main.png) |
 | Integração na `main` | Sem automação no repositório | [PR obrigatório](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main), testes e CodeQL |
 
@@ -25,7 +25,7 @@ O [plano do laboratório](docs/plano.md) organiza o trabalho em cinco fases. Ap�
 ```mermaid
 flowchart TD
     accTitle: Do MiniDesk 1.0.0 ao MiniDesk 2.0.0
-    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Os desenvolvedores executam os testes localmente. No PR, o GitHub Actions repete os testes e executa o CodeQL. Após o merge da refatoração, AppSec acrescenta dois testes de autorização.
+    accDescr: Desenvolvimento e AppSec trabalham em paralelo. Os desenvolvedores executam os testes localmente. No PR, o GitHub Actions repete os testes e executa o CodeQL. Após o merge da refatoração, AppSec amplia a cobertura dos testes de autorização e de sessão.
     A("MiniDesk 1.0.0<br/>Aplicação legada") --> B("Avaliação de AppSec<br/>e recomendações")
     B --> C("Desenvolvimento<br/>Refatoração do MiniDesk")
     B --> D("AppSec<br/>Testes da API e CodeQL")
@@ -33,7 +33,7 @@ flowchart TD
     D --> E("Proteção da main<br/>e correção dos alertas")
     L --> F("PR de refatoração<br/>Testes da API e CodeQL")
     E --> F
-    F --> J("Revisão após o merge<br/>2 testes de autorização")
+    F --> J("Revisão após o merge<br/>Autorização e sessão")
     J --> M("MiniDesk 2.0.0")
 
     classDef base fill:#112b45,stroke:#355875,color:#dceeff,stroke-width:1.5px
@@ -77,7 +77,7 @@ Em paralelo à refatoração do MiniDesk, AppSec ampliou a cobertura dos testes 
 
 Após o merge do [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1), a primeira análise do CodeQL na `main` apontou [três alertas no código legado](docs/controles-appsec.md#triagem-inicial-do-codeql). Com essa análise como referência, entraram em vigor as [regras de proteção da branch](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main). Como a ativação no GitHub não aparece no histórico de commits, adotamos o [CHANGELOG](CHANGELOG.md) para registrar quando as regras passaram a valer.
 
-No [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), AppSec implementou a [limitação das tentativas de login](docs/controles-appsec.md#limites-das-tentativas-de-login), a proteção contra CSRF e a exigência de HTTPS com cookie de sessão `Secure` em produção. A Fase 3 terminou com 18 testes automatizados e a [correção dos três alertas](docs/controles-appsec.md#remediação-dos-alertas) confirmada na `main`.
+No [PR #3](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), AppSec implementou a [limitação das tentativas de login](docs/controles-appsec.md#limites-das-tentativas-de-login) e a proteção contra CSRF. Em modo de produção, a aplicação passou a recusar HTTP e a marcar o cookie de sessão como `Secure`. A equipe validou esse comportamento com um servidor HTTPS temporário nos testes. A Fase 3 terminou com 18 testes automatizados e a [correção dos três alertas](docs/controles-appsec.md#remediação-dos-alertas) confirmada na `main`.
 
 ### Fase 4 - Refatoração do MiniDesk
 
@@ -97,6 +97,15 @@ A [API](src/tickets.js) já verificava a propriedade do chamado nas duas operaç
 
 - **Consulta.** O primeiro usuário consegue consultar o próprio chamado. Ao informar o mesmo ID, o segundo recebe `404` com a mensagem `Chamado não encontrado.`, sem os dados do chamado.
 - **Edição.** O segundo usuário tenta alterar o título e a descrição do chamado ainda aberto e recebe a mesma resposta. O proprietário consulta o chamado novamente e confirma que todos os campos permaneceram intactos.
+
+#### Integridade do cookie de sessão
+
+Os testes entre colaboradores partiam de sessões válidas. Para retomar a [hipótese de manipulação do cookie](docs/mapeamento-appsec.md#hipóteses-de-ameaça), AppSec acrescentou um [teste da API](test/api.test.js) que consulta `GET /api/me` duas vezes, mantendo o mesmo identificador de sessão.
+
+- **Cookie original.** A API retornou `200` e os mesmos dados da conta autenticada no login.
+- **Assinatura alterada.** A API retornou `401` sem expor os dados da conta.
+
+A reutilização de um cookie válido obtido por terceiros ficou fora dessa verificação.
 
 ## Conclusão
 
@@ -120,7 +129,8 @@ Ao planejar o laboratório, eu previa que AppSec revisaria a refatoração manua
 | --- | --- | --- |
 | Reunir as correções no [PR #3](docs/controles-appsec.md#remediação-dos-alertas) | O plano era abrir três PRs. O alerta de CSRF impediu a integração isolada do limite de login. | O PR ficou maior. Para facilitar a revisão, a equipe manteve um commit por correção. |
 | [Bloquear o merge](docs/controles-appsec.md#bloqueio-e-liberação-do-merge) por severidade alta ou crítica | Permitir a triagem dos demais alertas sem interromper a entrega. | Um alerta médio pode chegar à `main`. No caso do cookie, a equipe decidiu corrigi-lo mesmo com o merge liberado. |
-| Limitar o login por [janelas de um minuto](docs/controles-appsec.md#limites-das-tentativas-de-login) | A janela fixa era mais simples que a espera progressiva. O bloqueio definitivo permitiria que terceiros tirassem o acesso do titular. | Três falhas ainda impedem o titular de entrar com a senha correta até o fim da janela. |
+| Limitar o login por [janelas de um minuto](docs/controles-appsec.md#limites-das-tentativas-de-login) | A janela fixa simplifica o controle e permite a recuperação automática do acesso. | Após três falhas, até o titular precisa aguardar o fim da janela. Terceiros podem prolongar a indisponibilidade repetindo as falhas nas janelas seguintes. |
+| Manter a [verificação de senha](docs/controles-appsec.md#tempo-de-resposta-do-login) apenas para contas existentes | As contas de demonstração são públicas. Calcular o hash para logins desconhecidos aumentaria o custo de processamento. | Mesmo com a mesma mensagem de erro, o tempo de resposta pode revelar se uma conta existe. O laboratório não mediu esse efeito. |
 | Usar um [token CSRF por sessão](src/auth.js) | O frontend dispensa a troca de token a cada requisição. | Um token exposto permanece válido enquanto durar aquela sessão. |
 
 ### Próximos passos
@@ -128,7 +138,7 @@ Ao planejar o laboratório, eu previa que AppSec revisaria a refatoração manua
 **Pendências da avaliação inicial**
 
 - **Auditoria dos chamados.** Implementar o [histórico de alterações](docs/recomendacoes-appsec.md#mecanismos-de-segurança) para identificar quem editou ou encerrou um chamado, quando e o que mudou.
-- **Testes de sessão.** Investigar se a API pode [associar uma sessão à conta errada](docs/recomendacoes-appsec.md#casos-remanescentes-a-investigar).
+- **Testes de sessão.** Verificar se a listagem respeita a [conta autenticada](docs/recomendacoes-appsec.md#casos-remanescentes-a-investigar) após a troca de usuário no mesmo navegador.
 
 **Possibilidades para uma nova etapa**
 

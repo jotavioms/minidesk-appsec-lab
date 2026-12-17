@@ -74,7 +74,7 @@ Diante do bloqueio, a equipe reuniu as três correções no mesmo PR e manteve u
 | --- | --- | ---: | --- |
 | Rate limiting | A API limita o login a 20 requisições por IP e três falhas por conta em janelas de um minuto. Ao exceder um dos limites, retorna `429`. | 11 | CSRF e cookie de sessão |
 | Proteção contra CSRF | A API valida a origem das requisições de escrita, inclusive no login. Nas operações de escrita autenticadas, exige também o token CSRF da sessão. O logout sem token ou com token inválido retorna `403` e a sessão permanece ativa. | 16 | Cookie de sessão |
-| Cookie de sessão | Em produção, o MiniDesk recusa o acesso por HTTP ao frontend e à API. O teste de login por HTTPS usa um certificado temporário e confirma o atributo `Secure` no cookie. O desenvolvimento local continua em HTTP. | 18 | Nenhum |
+| Cookie de sessão | Em modo de produção, os testes confirmam a recusa de HTTP no frontend e na API e a emissão do cookie com `Secure` no login por HTTPS. O [ambiente local](aplicacao.md#execução-local) continua em HTTP. | 18 | Nenhum |
 
 ### Bloqueio e liberação do merge
 
@@ -92,4 +92,8 @@ Após o merge, a nova análise da `main` encerrou os três alertas originais com
 
 A [recomendação inicial](recomendacoes-appsec.md#mecanismos-de-segurança) previa aumentar o tempo de espera a cada falha. Para simplificar a implementação, a [API](../src/auth.js) usa uma janela fixa de um minuto. Os limites de 20 requisições por IP e três falhas por conta são parâmetros de demonstração, sem calibração com dados de produção.
 
-O [teste por conta](../test/api.test.js) mostra o custo dessa escolha. Após três falhas, até uma tentativa com a senha correta recebe `429` enquanto a janela estiver ativa. Terceiros podem provocar essa [indisponibilidade temporária](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) para o titular. Já o limite por IP pode afetar várias pessoas que compartilham o mesmo endereço.
+O [teste por conta](../test/api.test.js) mostra o custo dessa escolha. Após três falhas, até uma tentativa com a senha correta recebe `429` enquanto a janela estiver ativa. Terceiros podem prolongar essa [indisponibilidade](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) se provocarem novas falhas nas janelas seguintes. Já o limite por IP pode afetar várias pessoas que compartilham o mesmo endereço.
+
+## Tempo de resposta do login
+
+Na revisão final, AppSec identificou que a [autenticação](../src/auth.js) retorna o mesmo `401` e a mesma mensagem para conta inexistente e senha incorreta, mas só executa `scryptSync` quando encontra a conta. Essa diferença de processamento pode permitir a [enumeração de usuários](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-responses) pelo tempo de resposta. Como as contas de demonstração são públicas, a equipe manteve o comportamento e registrou o risco sem medir a diferença de tempo.
