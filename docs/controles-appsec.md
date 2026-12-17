@@ -37,12 +37,12 @@ Os dois workflows geraram três verificações na aba [Checks do PR #1](https://
 
 ## Critérios para integrar mudanças à `main`
 
-Os critérios de bloqueio do merge (*security gate*) foram configurados diretamente no GitHub, no conjunto de regras **Proteção da main** (Ruleset). Como o [GitHub](https://docs.github.com/en/rest/repos/rules#update-a-repository-ruleset) exige resultados da análise para a mudança e a branch de destino, a ativação ficou prevista para depois da primeira análise do CodeQL na `main`.
+AppSec configurou o *security gate* no ruleset **Proteção da main** do GitHub. Como o [GitHub](https://docs.github.com/en/rest/repos/rules#update-a-repository-ruleset) exige resultados da análise para a mudança e a branch de destino, a ativação ficou prevista para depois da primeira análise do CodeQL na `main`.
 
 | Objetivo | Regra configurada | Justificativa |
 | --- | --- | --- |
 | Preservar o histórico | Bloquear exclusão e `force push` na branch padrão. | Manter os commits disponíveis para rastrear quando uma mudança entrou na `main`. |
-| Controlar o acesso à `main` | Exigir PR sem exceções (`bypass`), com zero aprovações obrigatórias. | Evitar que um envio direto contorne a CI e permitir que o único mantenedor do laboratório faça o merge. |
+| Controlar o acesso à `main` | Exigir PR sem `bypass`, com zero aprovações obrigatórias. | Evitar que um push direto contorne a CI e permitir que o único mantenedor do laboratório faça o merge. |
 | Prevenir regressões | Exigir o check `Testes da API` e a branch atualizada com a `main`. | Se a `main` mudar durante a revisão, os testes precisam considerar essas alterações antes do merge. |
 | Priorizar alertas de segurança | Exigir [resultados do CodeQL](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/set-merge-protection) com `Security alerts: High or higher` e `Alerts: None`. | Bloquear o merge diante de novos alertas de segurança de severidade alta ou crítica e manter os demais para triagem sem interromper a entrega. |
 

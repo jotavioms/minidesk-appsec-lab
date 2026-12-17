@@ -112,5 +112,5 @@ Para os testes end-to-end (E2E), instale o Chromium com `npm exec -- playwright 
 ## Limites do ambiente de demonstração
 
 - **Instância única.** As sessões e os [contadores de login](https://express-rate-limit.mintlify.app/reference/configuration#windowms) ficam na memória de cada processo. Reiniciar o servidor zera os contadores. Duas instâncias teriam contagens independentes.
-- **Conexão direta.** O servidor local recebe a conexão do navegador. O laboratório não simula um [proxy reverso](https://expressjs.com/en/guide/behind-proxies.html) que encerra a conexão HTTPS e encaminha o IP do cliente.
+- **Conexão direta.** O servidor local recebe a conexão do navegador. O laboratório não simula um [reverse proxy](https://expressjs.com/en/guide/behind-proxies.html) que encerra a conexão HTTPS e encaminha o IP do cliente.
 - **Custo do login.** A verificação de senha usa [`scryptSync`](../src/db.js). Cada cálculo ocupa o [event loop](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop) até terminar. Limitar a frequência das requisições reduz o número de cálculos, mas o custo de cada um permanece.

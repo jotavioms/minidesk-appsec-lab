@@ -6,9 +6,9 @@
 
 O MiniDesk é um sistema interno de chamados de TI. Este laboratório simula a entrada de uma equipe de AppSec em uma empresa fictícia que já usa o sistema. A equipe ampliou os testes da API para cobrir [cinco cenários de segurança](docs/controles-appsec.md#cobertura-dos-testes-da-api) que ficaram de fora da versão original. Por exemplo, os testes já confirmavam que um administrador conseguia encerrar um chamado. Agora também verificam se o sistema impede um colaborador de fazer o mesmo.
 
-Para que os desenvolvedores recebessem esse retorno antes de integrar mudanças, a equipe configurou o GitHub para executar os testes e analisar o código com o CodeQL a cada proposta de alteração (pull request ou PR).
+Para que os desenvolvedores recebessem esse retorno antes de integrar mudanças, a equipe configurou o GitHub para executar os testes e analisar o código com o CodeQL a cada pull request (PR).
 
-A primeira análise do código legado gerou três alertas. A equipe começou limitando as tentativas de login. **Mesmo com todos os testes aprovados, o GitHub [bloqueou a integração](docs/imagens/merge-bloqueado-csrf.png) por causa de um alerta de severidade alta sobre requisições forjadas (CSRF).** A equipe reuniu as três correções no [mesmo PR](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), reforçou a proteção contra CSRF e validou em testes a recusa de conexões HTTP e a proteção do cookie de sessão no modo de produção. Após a integração, o GitHub encerrou os três alertas como corrigidos.
+A primeira análise do código legado gerou três alertas. A equipe começou limitando as tentativas de login. **Mesmo com todos os testes aprovados, o GitHub [bloqueou a integração](docs/imagens/merge-bloqueado-csrf.png) por causa de um alerta de severidade alta sobre Cross-Site Request Forgery (CSRF).** A equipe reuniu as três correções no [mesmo PR](https://github.com/jotavioms/minidesk-appsec-lab/pull/3), reforçou a proteção contra CSRF e validou em testes a recusa de conexões HTTP e a proteção do cookie de sessão no modo de produção. Após a integração, o GitHub encerrou os três alertas como corrigidos.
 
 | O que mudou | [MiniDesk 1.0.0](https://github.com/jotavioms/minidesk-appsec-lab/releases/tag/1.0.0) | MiniDesk 2.0.0 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ As [recomendações de segurança para o MiniDesk](docs/recomendacoes-appsec.md)
 
 ### Fase 3 - Implementação dos controles
 
-Em paralelo à refatoração do MiniDesk, AppSec ampliou a cobertura dos testes da API e configurou o GitHub Actions para executar os testes e a análise estática (SAST) com CodeQL nos PRs direcionados à `main`.
+Em paralelo à refatoração, AppSec ampliou os testes da API e adotou o CodeQL para Static Application Security Testing (SAST). O GitHub Actions passou a executar os testes e o CodeQL nos PRs para a `main`.
 
 Após o merge do [PR #1](https://github.com/jotavioms/minidesk-appsec-lab/pull/1), a primeira análise do CodeQL na `main` apontou [três alertas no código legado](docs/controles-appsec.md#triagem-inicial-do-codeql). Com essa análise como referência, entraram em vigor as [regras de proteção da branch](docs/controles-appsec.md#critérios-para-integrar-mudanças-à-main). Como a ativação no GitHub não aparece no histórico de commits, adotamos o [CHANGELOG](CHANGELOG.md) para registrar quando as regras passaram a valer.
 
@@ -149,5 +149,5 @@ Ao planejar o laboratório, eu previa que AppSec revisaria a refatoração manua
 **Possibilidades para uma nova etapa**
 
 - **Gestão de alertas.** Definir quem acompanha os alertas que não bloqueiam o merge até sua resolução.
-- **Dependências (SCA).** Verificar se as atualizações introduzem dependências com vulnerabilidades conhecidas.
-- **Análise dinâmica (DAST).** Avaliar que cobertura adicional a inspeção de cabeçalhos e cookies oferece com o MiniDesk em execução.
+- **Software Composition Analysis (SCA).** Verificar se as atualizações introduzem dependências com vulnerabilidades conhecidas.
+- **Dynamic Application Security Testing (DAST).** Avaliar que cobertura adicional a inspeção de cabeçalhos e cookies oferece com o MiniDesk em execução.
