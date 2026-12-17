@@ -77,6 +77,31 @@ test('usuário com senha inválida não é autenticado', async () => {
   await visitor.get('/api/me').expect(401);
 });
 
+test('cookie de sessão com assinatura inválida não autentica o usuário', async () => {
+  const visitor = createAgent();
+
+  const response = await visitor.post('/api/login').send({ login: 'ana', password }).expect(200);
+  const cookie = response.headers['set-cookie']?.find(value => value.startsWith('minidesk.sid='));
+
+  assert.ok(cookie);
+
+  const [sessionCookie] = cookie.split(';');
+
+  await request(server).get('/api/me')
+    .set('Cookie', sessionCookie)
+    .expect(200, response.body);
+
+  const [session, signature] = sessionCookie.split('.');
+
+  assert.ok(signature);
+
+  const invalidCookie = `${session}.assinatura-invalida`;
+
+  await request(server).get('/api/me')
+    .set('Cookie', invalidCookie)
+    .expect(401, { error: 'Entre para continuar.' });
+});
+
 test('colaborador cria, visualiza e edita seu chamado', async () => {
   const ana = await signIn('ana');
   const { body: account } = await ana.get('/api/me').expect(200);

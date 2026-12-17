@@ -99,7 +99,7 @@ Confirme que a tela de login aparece no navegador e entre com uma conta de demon
 
 O servidor local usa HTTP em `127.0.0.1` e a porta definida por `PORT` (padrão `3000`). Por padrão, a API aceita essa mesma origem. Se configurar `APP_ORIGIN`, use a origem exata do frontend, com protocolo e porta, sem caminho.
 
-Com `NODE_ENV=production`, a aplicação recusa requisições HTTP e marca o cookie de sessão como `Secure`. O comando `npm start` inicia apenas o servidor HTTP local. Os testes de HTTPS usam um servidor temporário com certificado gerado em memória.
+O comando `npm start` inicia apenas o servidor HTTP local. Com `NODE_ENV=production`, a aplicação recusa as requisições a esse servidor com `403`. Para validar o login por HTTPS e o atributo `Secure` do cookie sem configurar certificados na máquina do desenvolvedor, os [testes da API](../test/api.test.js) iniciam um servidor HTTPS temporário com certificado gerado em memória.
 
 ### Testes
 
