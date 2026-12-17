@@ -99,16 +99,18 @@ Confirme que a tela de login aparece no navegador e entre com uma conta de demon
 
 O servidor local usa HTTP em `127.0.0.1` e a porta definida por `PORT` (padrão `3000`). Por padrão, a API aceita essa mesma origem. Se configurar `APP_ORIGIN`, use a origem exata do frontend, com protocolo e porta, sem caminho.
 
-O comando `npm start` inicia apenas o servidor HTTP local. Com `NODE_ENV=production`, a aplicação recusa as requisições a esse servidor com `403`. Para validar o login por HTTPS e o atributo `Secure` do cookie sem configurar certificados na máquina do desenvolvedor, os [testes da API](../test/api.test.js) iniciam um servidor HTTPS temporário com certificado gerado em memória.
+O comando `npm start` inicia apenas o servidor HTTP local. Com `NODE_ENV=production`, a aplicação recusa as requisições a esse servidor com `403`. Para validar o login por HTTPS e o atributo `Secure` do cookie sem configurar certificados na máquina do desenvolvedor, os [testes da API](../test/api/api.test.js) iniciam um servidor HTTPS temporário com certificado gerado em memória.
 
 ### Testes
 
-```sh
-npm test
-```
+Para os testes end-to-end (E2E), instale o Chromium com `npm exec -- playwright install chromium`.
+
+- API e E2E com `npm test`
+- Apenas API com `npm run test-api`
+- Apenas E2E com `npm run test-e2e`
 
 ## Limites do ambiente de demonstração
 
 - **Instância única.** As sessões e os [contadores de login](https://express-rate-limit.mintlify.app/reference/configuration#windowms) ficam na memória de cada processo. Reiniciar o servidor zera os contadores. Duas instâncias teriam contagens independentes.
-- **Conexão direta.** O servidor local recebe a conexão do navegador. O laboratório não simula um [proxy reverso](https://expressjs.com/en/guide/behind-proxies.html) que encerra a conexão HTTPS e encaminha o IP do cliente.
+- **Conexão direta.** O servidor local recebe a conexão do navegador. O laboratório não simula um [reverse proxy](https://expressjs.com/en/guide/behind-proxies.html) que encerra a conexão HTTPS e encaminha o IP do cliente.
 - **Custo do login.** A verificação de senha usa [`scryptSync`](../src/db.js). Cada cálculo ocupa o [event loop](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop) até terminar. Limitar a frequência das requisições reduz o número de cálculos, mas o custo de cada um permanece.

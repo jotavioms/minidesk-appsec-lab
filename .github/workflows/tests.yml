@@ -23,5 +23,8 @@ jobs:
       - name: Instalação de dependências
         run: npm ci
 
+      - name: Instalação do Chromium para o Playwright
+        run: npm exec -- playwright install --with-deps --only-shell chromium
+
       - name: Execução dos testes
         run: npm test

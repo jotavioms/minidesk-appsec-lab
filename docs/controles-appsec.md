@@ -2,7 +2,7 @@
 
 ## Cobertura dos testes da API
 
-Com base nas [recomendações da Fase 2](recomendacoes-appsec.md#cobertura-dos-testes-automatizados), o time de AppSec incluiu nos [testes automatizados da API](../test/api.test.js) as cinco verificações abaixo.
+Com base nas [recomendações da Fase 2](recomendacoes-appsec.md#cobertura-dos-testes-automatizados), o time de AppSec incluiu nos [testes automatizados da API](../test/api/api.test.js) as cinco verificações abaixo.
 
 | Regra de segurança | O que o teste verifica |
 | --- | --- |
@@ -18,7 +18,7 @@ O GitHub Actions executa dois workflows quando um PR para a `main` é aberto, re
 
 | Workflow | Execução | Permissões |
 | --- | --- | --- |
-| [Testes da API](../.github/workflows/tests.yml) | Usa a versão do Node.js indicada no [package.json](../package.json), instala as dependências com `npm ci` e executa `npm test`. Como cada teste inicia a API com um banco SQLite em memória, o workflow dispensa o `npm run init-db`. | `contents: read` |
+| [Testes automatizados](../.github/workflows/tests.yml) | Usa o Node.js do [package.json](../package.json), instala as dependências com `npm ci` e prepara o Chromium. O check `Testes da API` roda os [testes da API e E2E](aplicacao.md#testes) com `npm test`. O SQLite em memória dispensa o `npm run init-db`. | `contents: read` |
 | [CodeQL](../.github/workflows/codeql.yml) | Analisa o JavaScript sem compilação e publica os resultados no GitHub Code Scanning. Também roda a cada `push` na `main` para manter uma referência de comparação para os próximos PRs. | `contents: read` e `security-events: write` |
 
 ### Escolha do CodeQL
@@ -37,12 +37,12 @@ Os dois workflows geraram três verificações na aba [Checks do PR #1](https://
 
 ## Critérios para integrar mudanças à `main`
 
-Os critérios de bloqueio do merge (*security gate*) foram configurados diretamente no GitHub, no conjunto de regras **Proteção da main** (Ruleset). Como o [GitHub](https://docs.github.com/en/rest/repos/rules#update-a-repository-ruleset) exige resultados da análise para a mudança e a branch de destino, a ativação ficou prevista para depois da primeira análise do CodeQL na `main`.
+AppSec configurou o *security gate* no ruleset **Proteção da main** do GitHub. Como o [GitHub](https://docs.github.com/en/rest/repos/rules#update-a-repository-ruleset) exige resultados da análise para a mudança e a branch de destino, a ativação ficou prevista para depois da primeira análise do CodeQL na `main`.
 
 | Objetivo | Regra configurada | Justificativa |
 | --- | --- | --- |
 | Preservar o histórico | Bloquear exclusão e `force push` na branch padrão. | Manter os commits disponíveis para rastrear quando uma mudança entrou na `main`. |
-| Controlar o acesso à `main` | Exigir PR sem exceções (`bypass`), com zero aprovações obrigatórias. | Evitar que um envio direto contorne a CI e permitir que o único mantenedor do laboratório faça o merge. |
+| Controlar o acesso à `main` | Exigir PR sem `bypass`, com zero aprovações obrigatórias. | Evitar que um push direto contorne a CI e permitir que o único mantenedor do laboratório faça o merge. |
 | Prevenir regressões | Exigir o check `Testes da API` e a branch atualizada com a `main`. | Se a `main` mudar durante a revisão, os testes precisam considerar essas alterações antes do merge. |
 | Priorizar alertas de segurança | Exigir [resultados do CodeQL](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/set-merge-protection) com `Security alerts: High or higher` e `Alerts: None`. | Bloquear o merge diante de novos alertas de segurança de severidade alta ou crítica e manter os demais para triagem sem interromper a entrega. |
 
@@ -92,7 +92,7 @@ Após o merge, a nova análise da `main` encerrou os três alertas originais com
 
 A [recomendação inicial](recomendacoes-appsec.md#mecanismos-de-segurança) previa aumentar o tempo de espera a cada falha. Para simplificar a implementação, a [API](../src/auth.js) usa uma janela fixa de um minuto. Os limites de 20 requisições por IP e três falhas por conta são parâmetros de demonstração, sem calibração com dados de produção.
 
-O [teste por conta](../test/api.test.js) mostra o custo dessa escolha. Após três falhas, até uma tentativa com a senha correta recebe `429` enquanto a janela estiver ativa. Terceiros podem prolongar essa [indisponibilidade](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) se provocarem novas falhas nas janelas seguintes. Já o limite por IP pode afetar várias pessoas que compartilham o mesmo endereço.
+O [teste por conta](../test/api/api.test.js) mostra o custo dessa escolha. Após três falhas, até uma tentativa com a senha correta recebe `429` enquanto a janela estiver ativa. Terceiros podem prolongar essa [indisponibilidade](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) se provocarem novas falhas nas janelas seguintes. Já o limite por IP pode afetar várias pessoas que compartilham o mesmo endereço.
 
 ## Tempo de resposta do login
 
