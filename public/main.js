@@ -30,6 +30,7 @@ function runAction(button, action) {
     try {
       await action();
     } catch (error) {
+      if (error.name === 'AbortError') return;
       if (isUnauthorized(error)) renderLogin();
       showMessage(error.message, true);
     } finally {

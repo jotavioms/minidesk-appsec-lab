@@ -127,6 +127,30 @@ test('usuário permanece na tela de login ao recarregar a página após sair', a
   await expect(page.getByRole('button', { name: 'Sair' })).toBeHidden();
 });
 
+test('resposta pendente de um chamado não reabre o formulário após o logout', async ({ page }) => {
+  await signIn(page, 'ana');
+
+  const pendingTicket = Promise.withResolvers();
+  await page.route('**/api/tickets/*', async (route) => {
+    const response = await route.fetch();
+    pendingTicket.resolve({ route, response });
+  });
+
+  const ticket = page.getByText(anaTicketTitle);
+  await ticket.click();
+
+  const { route, response } = await pendingTicket.promise;
+  expect(response.status()).toBe(200);
+  await expect(ticket).toBeDisabled();
+
+  await signOut(page);
+  await route.fulfill({ response });
+
+  await expect(ticket).toBeEnabled();
+  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByLabel('Descrição')).toBeHidden();
+});
+
 test('colaborador consegue salvar alterações após recarregar a página', async ({ page }) => {
   const newDescription = 'Preciso de acesso de leitura à pasta de projetos.';
 
